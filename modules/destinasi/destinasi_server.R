@@ -2,6 +2,10 @@
 destinasi_server <- function(id, data, selected_year) {
   shiny::moduleServer(id, function(input, output, session) {
     
+    # ==========================================================
+    # 1. DATA DAN FILTER
+    # ==========================================================
+    
     selected_data <- shiny::reactive({
       filter_year_data(data(), selected_year())
     })
@@ -58,6 +62,11 @@ destinasi_server <- function(id, data, selected_year) {
       d
     })
     
+    
+    # ==========================================================
+    # 2. RINGKASAN DESTINASI
+    # ==========================================================
+    
     destination_summary <- shiny::reactive({
       summary <- destination_totals(filtered_data())
       
@@ -105,6 +114,11 @@ destinasi_server <- function(id, data, selected_year) {
       )
     }, ignoreInit = FALSE)
     
+    
+    # ==========================================================
+    # 3. DESTINASI DENGAN DATA LENGKAP
+    # ==========================================================
+    
     complete_destinations <- shiny::reactive({
       destination_summary() |>
         dplyr::filter(
@@ -113,6 +127,11 @@ destinasi_server <- function(id, data, selected_year) {
         ) |>
         dplyr::arrange(dplyr::desc(.data$total))
     })
+    
+    
+    # ==========================================================
+    # 4. GRAFIK TOP 10 DESTINASI
+    # ==========================================================
     
     output$top_plot <- shiny::renderPlot({
       summary <- complete_destinations()
@@ -129,6 +148,11 @@ destinasi_server <- function(id, data, selected_year) {
       
       plot_top_destinations(summary)
     })
+    
+    
+    # ==========================================================
+    # 5. DESTINASI DENGAN KUNJUNGAN TERENDAH
+    # ==========================================================
     
     output$lowest_destination <- shiny::renderUI({
       summary <- complete_destinations()
@@ -157,6 +181,11 @@ destinasi_server <- function(id, data, selected_year) {
       )
     })
     
+    
+    # ==========================================================
+    # 6. TABEL PERBANDINGAN DAN PERINGKAT DESTINASI
+    # ==========================================================
+    
     output$destination_table <- DT::renderDT({
       summary <- destination_summary()
       
@@ -171,24 +200,41 @@ destinasi_server <- function(id, data, selected_year) {
         )
       }
       
+      # Peringkat hanya untuk destinasi dengan data lengkap.
+      ranked_rows <- which(
+        summary$lengkap & !is.na(summary$total)
+      )
+      
+      summary$Peringkat <- NA_integer_
+      
+      if (length(ranked_rows) > 0) {
+        summary$Peringkat[ranked_rows] <-
+          dplyr::dense_rank(
+            dplyr::desc(summary$total[ranked_rows])
+          )
+      }
+      
+      # Menentukan status kualitas data.
       summary <- summary |>
         dplyr::mutate(
-          Status = ifelse(
+          Status = dplyr::if_else(
             .data$lengkap,
             "Lengkap",
             "Perlu diperiksa"
           )
         ) |>
-        dplyr::select(
-          destinasi, kategori, kapanewon,
-          total, nilai_kosong, Status
+        dplyr::arrange(
+          is.na(.data$Peringkat),
+          .data$Peringkat
         ) |>
-        dplyr::rename(
+        dplyr::select(
+          Peringkat,
           Destinasi = destinasi,
           Kategori = kategori,
           Kapanewon = kapanewon,
           `Jumlah tercatat` = total,
-          `Nilai kosong` = nilai_kosong
+          `Nilai kosong` = nilai_kosong,
+          Status
         )
       
       DT::datatable(
@@ -201,6 +247,11 @@ destinasi_server <- function(id, data, selected_year) {
         )
       )
     })
+    
+    
+    # ==========================================================
+    # 7. MEMILIH DESTINASI UNTUK MELIHAT DETAIL
+    # ==========================================================
     
     selected_destination <- shiny::reactive({
       summary <- destination_summary()
@@ -220,6 +271,11 @@ destinasi_server <- function(id, data, selected_year) {
       ]
     })
     
+    
+    # ==========================================================
+    # 8. DATA DESTINASI TERPILIH
+    # ==========================================================
+    
     detail_data <- shiny::reactive({
       selected <- selected_destination()
       
@@ -236,6 +292,11 @@ destinasi_server <- function(id, data, selected_year) {
         .data$kapanewon == selected$kapanewon[1]
       )
     })
+    
+    
+    # ==========================================================
+    # 9. RINGKASAN KUNJUNGAN BULANAN DESTINASI
+    # ==========================================================
     
     detail_monthly <- shiny::reactive({
       d <- detail_data()
@@ -269,6 +330,184 @@ destinasi_server <- function(id, data, selected_year) {
         dplyr::arrange(.data$bulan_num)
     })
     
+    
+    # ==========================================================
+    # DATA KUNJUNGAN WNI DAN WNA PER BULAN
+    # ==========================================================
+    
+    detail_origin_monthly <- shiny::reactive({
+      
+      d <- detail_data()
+      
+      if (nrow(d) == 0) {
+        return(
+          tibble::tibble(
+            bulan_num = integer(),
+            total = double(),
+            asal = character()
+          )
+        )
+      }
+      
+      d |>
+        dplyr::filter(
+          .data$asal %in% c("WNI", "WNA")
+        ) |>
+        dplyr::group_by(
+          .data$bulan_num,
+          .data$asal
+        ) |>
+        dplyr::summarise(
+          total = safe_sum(.data$jumlah),
+          .groups = "drop"
+        ) |>
+        tidyr::complete(
+          bulan_num = 1:12,
+          asal = c("WNI", "WNA")
+        ) |>
+        dplyr::arrange(
+          .data$bulan_num,
+          .data$asal
+        )
+    })
+    
+    # ==========================================================
+    # 10. KARTU STATISTIK DETAIL DESTINASI
+    # ==========================================================
+    
+    output$detail_stats <- shiny::renderUI({
+      
+      monthly <- detail_monthly()
+      
+      # Mengambil bulan dengan nilai kunjungan yang tersedia.
+      available <- monthly |>
+        dplyr::filter(
+          !is.na(.data$total),
+          is.finite(.data$total),
+          .data$nilai_kosong == 0
+        )
+      
+      if (nrow(available) == 0) {
+        return(
+          shiny::p(
+            "Pilih destinasi yang memiliki data kunjungan untuk melihat statistik."
+          )
+        )
+      }
+      
+      # Statistik deskriptif kunjungan bulanan.
+      stats <- calc_descriptive(available$total)
+      
+      # Bulan dengan kunjungan tertinggi.
+      highest <- available[
+        which.max(available$total),
+        ,
+        drop = FALSE
+      ]
+      
+      # Bulan dengan kunjungan terendah.
+      lowest <- available[
+        which.min(available$total),
+        ,
+        drop = FALSE
+      ]
+      
+      # Mengubah singkatan bulan menjadi nama bulan Indonesia.
+      highest_month <- unname(
+        MONTH_LABELS[as.character(highest$bulan)]
+      )
+      
+      lowest_month <- unname(
+        MONTH_LABELS[as.character(lowest$bulan)]
+      )
+      
+      shiny::tagList(
+        
+        # Baris pertama kartu statistik.
+        shiny::fluidRow(
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Total Kunjungan Tercatat"),
+              shiny::h3(
+                fmt_number(safe_sum(available$total))
+              )
+            )
+          ),
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Rata-rata Bulanan"),
+              shiny::h3(
+                fmt_number(stats$mean)
+              )
+            )
+          ),
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Median Bulanan"),
+              shiny::h3(
+                fmt_number(stats$median)
+              )
+            )
+          )
+        ),
+        
+        # Baris kedua kartu statistik.
+        shiny::fluidRow(
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Standar Deviasi"),
+              shiny::h3(
+                fmt_number(stats$sd)
+              )
+            )
+          ),
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Kunjungan Tertinggi"),
+              shiny::h3(highest_month),
+              shiny::p(
+                fmt_number(highest$total)
+              )
+            )
+          ),
+          
+          shiny::column(
+            4,
+            shiny::wellPanel(
+              shiny::h5("Kunjungan Terendah"),
+              shiny::h3(lowest_month),
+              shiny::p(
+                fmt_number(lowest$total)
+              )
+            )
+          )
+        ),
+        
+        shiny::p(
+          paste0(
+            "Statistik dihitung berdasarkan ",
+            nrow(available),
+            " dari 12 bulan yang memiliki nilai kunjungan."
+          )
+        )
+      )
+    })
+    
+    
+    # ==========================================================
+    # 11. GRAFIK PERKEMBANGAN KUNJUNGAN BULANAN
+    # ==========================================================
+    
     output$detail_plot <- shiny::renderPlot({
       monthly <- detail_monthly()
       
@@ -287,6 +526,36 @@ destinasi_server <- function(id, data, selected_year) {
         "Kunjungan bulanan destinasi terpilih"
       )
     })
+    
+    
+    # ==========================================================
+    # GRAFIK PERBANDINGAN WNI DAN WNA
+    # ==========================================================
+    
+    output$detail_origin_plot <- shiny::renderPlot({
+      
+      monthly <- detail_origin_monthly()
+      
+      if (
+        nrow(monthly) == 0 ||
+        all(is.na(monthly$total))
+      ) {
+        return(
+          ggplot2::ggplot() +
+            ggplot2::labs(
+              title = "Data WNI dan WNA belum tersedia"
+            ) +
+            base_plot_theme()
+        )
+      }
+      
+      plot_profile_monthly(monthly)
+    })
+    
+    
+    # ==========================================================
+    # 12. TABEL DETAIL KUNJUNGAN BULANAN
+    # ==========================================================
     
     output$detail_table <- DT::renderDT({
       monthly <- detail_monthly()
@@ -307,6 +576,11 @@ destinasi_server <- function(id, data, selected_year) {
         )
       )
     })
+    
+    
+    # ==========================================================
+    # 13. CATATAN DETAIL KUNJUNGAN
+    # ==========================================================
     
     output$detail_note <- shiny::renderText({
       d <- detail_data()
@@ -330,8 +604,14 @@ destinasi_server <- function(id, data, selected_year) {
       "Seluruh nilai bulanan untuk destinasi terpilih tersedia."
     })
     
+    
+    # ==========================================================
+    # 14. CATATAN KUALITAS DATA
+    # ==========================================================
+    
     output$quality_note <- shiny::renderText(
       quality_note(selected_data())
     )
+    
   })
 }
