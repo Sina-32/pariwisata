@@ -174,3 +174,4 @@ kategori_wisata_server <- function(id, data, selected_year) {
     )
   })
 }
+// nyoba nyoba
