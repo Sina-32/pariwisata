@@ -187,15 +187,19 @@ destinasi_server <- function(id, data, selected_year) {
     # ==========================================================
     
     output$destination_table <- DT::renderDT({
+      
       summary <- destination_summary()
       
       if (nrow(summary) == 0) {
         return(
           DT::datatable(
             data.frame(
-              Pesan = "Tidak ada destinasi untuk filter yang dipilih."
+              Informasi = "Tidak ada destinasi untuk filter yang dipilih."
             ),
-            rownames = FALSE
+            rownames = FALSE,
+            options = list(
+              dom = "t"
+            )
           )
         )
       }
@@ -215,7 +219,7 @@ destinasi_server <- function(id, data, selected_year) {
       }
       
       # Menentukan status kualitas data.
-      summary <- summary |>
+      table_data <- summary |>
         dplyr::mutate(
           Status = dplyr::if_else(
             .data$lengkap,
@@ -225,27 +229,63 @@ destinasi_server <- function(id, data, selected_year) {
         ) |>
         dplyr::arrange(
           is.na(.data$Peringkat),
-          .data$Peringkat
+          .data$Peringkat,
+          .data$destinasi
         ) |>
         dplyr::select(
           Peringkat,
           Destinasi = destinasi,
           Kategori = kategori,
           Kapanewon = kapanewon,
-          `Jumlah tercatat` = total,
-          `Nilai kosong` = nilai_kosong,
+          `Total Kunjungan` = total,
           Status
         )
       
       DT::datatable(
-        summary,
+        table_data,
         rownames = FALSE,
-        filter = "top",
+        filter = "none",
+        class = "display compact stripe hover",
         options = list(
           pageLength = 10,
-          scrollX = TRUE
+          lengthMenu = c(10, 25, 50, 100),
+          scrollX = TRUE,
+          autoWidth = FALSE,
+          searching = TRUE,
+          ordering = TRUE,
+          order = list(list(0, "asc")),
+          dom = '<"dest-table-toolbar"lf>rt<"dest-table-footer"ip>',
+          language = list(
+            search = "Cari:",
+            searchPlaceholder = "Cari nama destinasi...",
+            lengthMenu = "Tampilkan _MENU_ data",
+            info = "Menampilkan _START_–_END_ dari _TOTAL_ destinasi",
+            infoEmpty = "Tidak ada data",
+            zeroRecords = "Destinasi tidak ditemukan",
+            paginate = list(
+              previous = "‹",
+              `next` = "›",
+              first = "Awal",
+              last = "Akhir"
+            )
+          ),
+          columnDefs = list(
+            list(width = "65px", targets = 0),
+            list(width = "220px", targets = 1),
+            list(width = "140px", targets = 2),
+            list(width = "120px", targets = 3),
+            list(width = "145px", targets = 4),
+            list(width = "130px", targets = 5)
+          )
         )
-      )
+      ) |>
+        DT::formatCurrency(
+          columns = "Total Kunjungan",
+          currency = "",
+          mark = ".",
+          digits = 0,
+          before = FALSE
+        )
     })
     
     
@@ -371,6 +411,7 @@ destinasi_server <- function(id, data, selected_year) {
         )
     })
     
+    
     # ==========================================================
     # 10. KARTU STATISTIK DETAIL DESTINASI
     # ==========================================================
@@ -379,7 +420,6 @@ destinasi_server <- function(id, data, selected_year) {
       
       monthly <- detail_monthly()
       
-      # Mengambil bulan dengan nilai kunjungan yang tersedia.
       available <- monthly |>
         dplyr::filter(
           !is.na(.data$total),
@@ -395,24 +435,20 @@ destinasi_server <- function(id, data, selected_year) {
         )
       }
       
-      # Statistik deskriptif kunjungan bulanan.
       stats <- calc_descriptive(available$total)
       
-      # Bulan dengan kunjungan tertinggi.
       highest <- available[
         which.max(available$total),
         ,
         drop = FALSE
       ]
       
-      # Bulan dengan kunjungan terendah.
       lowest <- available[
         which.min(available$total),
         ,
         drop = FALSE
       ]
       
-      # Mengubah singkatan bulan menjadi nama bulan Indonesia.
       highest_month <- unname(
         MONTH_LABELS[as.character(highest$bulan)]
       )
@@ -421,74 +457,81 @@ destinasi_server <- function(id, data, selected_year) {
         MONTH_LABELS[as.character(lowest$bulan)]
       )
       
+      # Kartu statistik dengan tinggi yang seragam.
+      stat_card <- function(label, value, subtitle = NULL) {
+        shiny::div(
+          class = "stat-card",
+          shiny::div(
+            class = "stat-label",
+            label
+          ),
+          shiny::div(
+            shiny::div(
+              class = "stat-value",
+              value
+            ),
+            if (!is.null(subtitle)) {
+              shiny::div(
+                class = "stat-subtitle",
+                subtitle
+              )
+            }
+          )
+        )
+      }
+      
       shiny::tagList(
         
-        # Baris pertama kartu statistik.
-        shiny::fluidRow(
+        shiny::div(
+          class = "dest-stats-row",
           
           shiny::column(
             4,
-            shiny::wellPanel(
-              shiny::h5("Total Kunjungan Tercatat"),
-              shiny::h3(
-                fmt_number(safe_sum(available$total))
-              )
+            stat_card(
+              "Total Kunjungan Tercatat",
+              fmt_number(safe_sum(available$total))
             )
           ),
           
           shiny::column(
             4,
-            shiny::wellPanel(
-              shiny::h5("Rata-rata Bulanan"),
-              shiny::h3(
-                fmt_number(stats$mean)
-              )
+            stat_card(
+              "Rata-rata Bulanan",
+              fmt_number(stats$mean)
             )
           ),
           
           shiny::column(
             4,
-            shiny::wellPanel(
-              shiny::h5("Median Bulanan"),
-              shiny::h3(
-                fmt_number(stats$median)
-              )
-            )
-          )
-        ),
-        
-        # Baris kedua kartu statistik.
-        shiny::fluidRow(
-          
-          shiny::column(
-            4,
-            shiny::wellPanel(
-              shiny::h5("Standar Deviasi"),
-              shiny::h3(
-                fmt_number(stats$sd)
-              )
+            stat_card(
+              "Median Bulanan",
+              fmt_number(stats$median)
             )
           ),
           
           shiny::column(
             4,
-            shiny::wellPanel(
-              shiny::h5("Kunjungan Tertinggi"),
-              shiny::h3(highest_month),
-              shiny::p(
-                fmt_number(highest$total)
-              )
+            stat_card(
+              "Standar Deviasi",
+              fmt_number(stats$sd)
             )
           ),
           
           shiny::column(
             4,
-            shiny::wellPanel(
-              shiny::h5("Kunjungan Terendah"),
-              shiny::h3(lowest_month),
-              shiny::p(
-                fmt_number(lowest$total)
-              )
+            stat_card(
+              "Kunjungan Tertinggi",
+              highest_month,
+              fmt_number(highest$total)
+            )
+          ),
+          
+          shiny::column(
+            4,
+            stat_card(
+              "Kunjungan Terendah",
+              lowest_month,
+              fmt_number(lowest$total)
             )
           )
         ),
