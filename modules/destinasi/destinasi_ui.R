@@ -62,20 +62,78 @@ destinasi_ui <- function(id) {
       DT::DTOutput(ns("destination_table"))
     ),
     
+    
+    
     shiny::wellPanel(
       shiny::h4("Detail kunjungan destinasi"),
+      
       shiny::selectInput(
         ns("destination_detail"),
         "Pilih destinasi",
         choices = character(0)
       ),
-      shiny::plotOutput(
-        ns("detail_plot"),
-        height = "330px"
+      
+      # SECTION 1: KARTU STATISTIK
+      shiny::div(
+        style = "margin-top: 18px; margin-bottom: 30px;",
+        shiny::h5("Ringkasan Statistik"),
+        shiny::uiOutput(ns("detail_stats"))
       ),
-      DT::DTOutput(ns("detail_table")),
-      shiny::textOutput(ns("detail_note"))
+      
+      # SECTION 2: TREN BULANAN
+      shiny::div(
+        style = "
+          margin-top: 20px;
+          margin-bottom: 32px;
+          padding-top: 22px;
+          border-top: 1px solid #D8CEC5;
+        ",
+        shiny::h5("Tren Kunjungan Bulanan"),
+        shiny::p(
+          style = "color: #8A7A6E; margin-bottom: 16px;",
+          "Perkembangan jumlah kunjungan destinasi dari Januari hingga Desember."
+        ),
+        shiny::plotOutput(
+          ns("detail_plot"),
+          height = "330px"
+        )
+      ),
+      
+      # SECTION 3: PERBANDINGAN WNI DAN WNA
+      shiny::div(
+        style = "
+          margin-top: 20px;
+          margin-bottom: 32px;
+          padding-top: 22px;
+          border-top: 1px solid #D8CEC5;
+        ",
+        shiny::h5("Perbandingan Kunjungan WNI dan WNA"),
+        shiny::p(
+          style = "color: #8A7A6E; margin-bottom: 16px;",
+          "Perbandingan jumlah kunjungan wisatawan domestik dan mancanegara setiap bulan."
+        ),
+        shiny::plotOutput(
+          ns("detail_origin_plot"),
+          height = "330px"
+        )
+      ),
+      
+      # SECTION 4: TABEL BULANAN
+      shiny::div(
+        style = "
+          margin-top: 20px;
+          padding-top: 22px;
+          border-top: 1px solid #D8CEC5;
+        ",
+        shiny::h5("Rincian Kunjungan Bulanan"),
+        DT::DTOutput(ns("detail_table")),
+        shiny::div(
+          style = "margin-top: 12px;",
+          shiny::textOutput(ns("detail_note"))
+        )
+      )
     ),
+
     
     shiny::wellPanel(
       shiny::h4("Catatan kualitas data"),
