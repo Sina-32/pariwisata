@@ -187,6 +187,11 @@ ui <- shiny::fluidPage(
       shiny::tabPanel(
         "Analisis Wilayah",
         wilayah_ui("wilayah")
+      ),
+
+      shiny::tabPanel(
+        "Peluang Pengembangan",
+        peluang_ui("peluang")
       )
     ),
     
@@ -416,6 +421,8 @@ server <- function(input, output, session) {
     data_shared,
     selected_year
   )
+
+  peluang_server("peluang", data_shared, selected_year)
   
 }
 
