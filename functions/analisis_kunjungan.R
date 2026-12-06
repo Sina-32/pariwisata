@@ -1,0 +1,115 @@
+# Fungsi bersama untuk Analisis Kunjungan.
+# Dipakai oleh Tren, Profil Wisatawan, Kategori Wisata, dan Wilayah.
+# Kolom yang dibutuhkan: tahun, bulan_num, destinasi, kapanewon,
+# kategori, asal, jumlah.
+
+# 1. Ringkasan per kelompok: total, destinasi unik, dan kontribusi (%).
+#    kelompok = nama kolom, mis. "kategori", "kapanewon", atau "asal".
+ringkas_kelompok <- function(data, kelompok) {
+  data |>
+    dplyr::group_by(dplyr::across(dplyr::all_of(kelompok))) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      # destinasi dibedakan dari nama + wilayah
+      n_destinasi = dplyr::n_distinct(paste(.data$destinasi, .data$kapanewon)),
+      n_kosong = sum(is.na(.data$jumlah)),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      persen = 100 * .data$total / sum(.data$total, na.rm = TRUE)
+    ) |>
+    dplyr::arrange(dplyr::desc(.data$total))
+}
+
+# 2. Bulan yang punya data (jumlah tidak kosong) pada satu tahun.
+bulan_ada <- function(data, th) {
+  d <- data[!is.na(data$tahun) & data$tahun == th & !is.na(data$jumlah), ]
+  sort(unique(d$bulan_num))
+}
+
+# 3. Apakah tahun th dan tahun sebelumnya sebanding?
+#    Syarat: kedua tahun punya data, dan bulan yang tercatat sama.
+cek_sebanding <- function(data, th) {
+  ini  <- bulan_ada(data, th)
+  lalu <- bulan_ada(data, th - 1L)
+  
+  if (length(ini) == 0) {
+    return(list(ok = FALSE, catatan = "Data tahun terpilih belum tersedia."))
+  }
+  if (length(lalu) == 0) {
+    return(list(ok = FALSE, catatan = "Data tahun sebelumnya belum tersedia."))
+  }
+  if (!setequal(ini, lalu)) {
+    return(list(
+      ok = FALSE,
+      catatan = "Perubahan tidak dihitung karena bulan yang tercatat pada kedua tahun berbeda."
+    ))
+  }
+  
+  catatan <- if (length(ini) < 12) {
+    paste0("Perubahan dihitung pada ", length(ini), " bulan yang sama.")
+  } else {
+    ""
+  }
+  list(ok = TRUE, catatan = catatan)
+}
+
+# 4. Perubahan (%) tahun th dibanding tahun sebelumnya, per kelompok.
+#    Hasil: list(tabel, sebanding, catatan).
+hitung_perubahan <- function(data, kelompok, th) {
+  th <- as.integer(th)
+  
+  total_tahun <- function(tahun_ini) {
+    data |>
+      dplyr::filter(.data$tahun == tahun_ini) |>
+      dplyr::group_by(dplyr::across(dplyr::all_of(kelompok))) |>
+      dplyr::summarise(total = safe_sum(.data$jumlah), .groups = "drop")
+  }
+  
+  hasil  <- total_tahun(th)
+  syarat <- cek_sebanding(data, th)
+  
+  if (!syarat$ok) {
+    hasil$perubahan <- NA_real_
+    return(list(tabel = hasil, sebanding = FALSE, catatan = syarat$catatan))
+  }
+  
+  lalu <- total_tahun(th - 1L) |>
+    dplyr::rename(total_lalu = "total")
+  
+  hasil <- hasil |>
+    dplyr::left_join(lalu, by = kelompok) |>
+    dplyr::mutate(
+      perubahan = dplyr::if_else(
+        !is.na(.data$total_lalu) & .data$total_lalu > 0,
+        100 * (.data$total - .data$total_lalu) / .data$total_lalu,
+        NA_real_
+      )
+    )
+  
+  list(tabel = hasil, sebanding = TRUE, catatan = syarat$catatan)
+}
+
+# 5. Total per tahun beserta perubahan terhadap tahun sebelumnya.
+total_per_tahun <- function(data) {
+  d <- data |>
+    dplyr::group_by(.data$tahun) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      n_bulan = dplyr::n_distinct(.data$bulan_num[!is.na(.data$jumlah)]),
+      .groups = "drop"
+    ) |>
+    dplyr::arrange(.data$tahun)
+  
+  d$perubahan <- NA_real_
+  for (i in seq_len(nrow(d))) {
+    th <- d$tahun[i]
+    if (cek_sebanding(data, th)$ok) {
+      lalu <- d$total[d$tahun == th - 1L]
+      if (length(lalu) == 1 && !is.na(lalu) && lalu > 0) {
+        d$perubahan[i] <- 100 * (d$total[i] - lalu) / lalu
+      }
+    }
+  }
+  d
+}

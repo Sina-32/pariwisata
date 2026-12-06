@@ -48,16 +48,17 @@ destinasi_ui <- function(id) {
       }
 
       .dest-page .dest-section-title {
-        font-size: 16px;
-        font-weight: 700;
+        font-size: var(--sti-panel-title, 18px);
+        font-weight: 600;
         color: #49382B;
-        margin: 0 0 6px;
+        margin: 0 0 4px;
+        line-height: 1.4;
       }
 
       .dest-page .dest-section-desc {
         color: #8A7869;
-        font-size: 13px;
-        margin: 0 0 17px;
+        font-size: var(--sti-panel-description, 14px);
+        margin: 0 0 14px;
         line-height: 1.5;
       }
 

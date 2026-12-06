@@ -9,7 +9,7 @@ dashboard_ui <- function(id) {
       class = "dashboard-heading",
       shiny::h3("Ringkasan Pariwisata"),
       shiny::p(
-        "Gambaran umum statistik kunjungan wisatawan Kabupaten Sleman."
+        "Gambaran umum statistik kunjungan wisatawan."
       )
     ),
     
