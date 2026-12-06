@@ -723,7 +723,7 @@ server <- function(input, output, session) {
     data_shared,
     selected_year
   )
-
+}
 
 # ============================================================
 # 4. RUN APPLICATION
