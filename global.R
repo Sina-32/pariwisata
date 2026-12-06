@@ -29,6 +29,7 @@ module_files <- c(
   "modules/tren/tren_ui.R", "modules/tren/tren_server.R",
   "modules/wilayah/wilayah_ui.R", "modules/wilayah/wilayah_server.R",
   "modules/profil_wisatawan/profil_wisatawan_ui.R", "modules/profil_wisatawan/profil_wisatawan_server.R",
-  "modules/kategori_wisata/kategori_wisata_ui.R", "modules/kategori_wisata/kategori_wisata_server.R"
+  "modules/kategori_wisata/kategori_wisata_ui.R", "modules/kategori_wisata/kategori_wisata_server.R",
+  "modules/peluang/peluang_ui.R", "modules/peluang/peluang_server.R"
 )
 for (file in module_files) source(file, local = FALSE, encoding = "UTF-8")

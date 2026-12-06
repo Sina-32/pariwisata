@@ -383,19 +383,8 @@ ui <- shiny::fluidPage(
             ),
             
             shiny::tabPanelBody(
-              
               "peluang",
-              
-              shiny::div(
-                
-                class = "empty-state",
-                
-                shiny::h3("Peluang Pengembangan"),
-                
-                shiny::p(
-                  "Menu ini sedang dikerjakan oleh Anggota 3."
-                )
-              )
+              peluang_ui("peluang")
             )
           ),
           
@@ -729,7 +718,11 @@ server <- function(input, output, session) {
     data_shared,
     selected_year
   )
-}
+  peluang_server(
+    "peluang",
+    data_shared,
+    selected_year
+  )
 
 
 # ============================================================
