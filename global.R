@@ -1,7 +1,7 @@
 # Dimuat oleh app.R lewat source("global.R"): paket, fungsi, dan modul.
 required_packages <- c(
   "shiny", "bslib", "dplyr", "tidyr", "stringr", "readr", "readxl",
-  "ggplot2", "DT", "scales", "tibble", "rlang"
+  "ggplot2", "plotly", "DT", "scales", "tibble", "rlang"
 )
 missing_packages <- required_packages[!vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)]
 if (length(missing_packages) > 0) {
@@ -15,7 +15,10 @@ invisible(lapply(required_packages, library, character.only = TRUE))
 source("config.R", local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "helpers.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "statistics.R"), local = FALSE, encoding = "UTF-8")
+source(file.path("functions", "analisis_kunjungan.R"), local = FALSE, encoding = "UTF-8")
+source(file.path("functions", "components.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "visualization.R"), local = FALSE, encoding = "UTF-8")
+source(file.path("functions", "tampilan_kunjungan.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "data_loader.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "upload.R"), local = FALSE, encoding = "UTF-8")
 

@@ -1,15 +1,13 @@
+
 # ============================================================
 # ANALISIS PARIWISATA
-# Aplikasi Analisis Statistik Pariwisata Kabupaten Sleman
+# Aplikasi Analisis Statistik Pariwisata
 # Theme: Modern Heritage - Brown & White
 # ============================================================
 
-# global.R memuat paket, config.R, fungsi, dan seluruh modul.
 source("global.R")
 
-# Batas ukuran file unggahan: 30 MB.
 options(shiny.maxRequestSize = 30 * 1024^2)
-
 
 # ============================================================
 # 1. APPLICATION THEME
@@ -19,9 +17,9 @@ app_theme <- bslib::bs_theme(
   version = 5,
   bootswatch = "flatly",
   
-  primary = "#795548",
-  secondary = "#A98262",
-  success = "#8C735B",
+  primary = WARNA$primary,
+  secondary = WARNA$secondary,
+  success = WARNA$success,
   
   bg = "#FAF8F5",
   fg = "#352820"
@@ -31,6 +29,17 @@ app_theme <- bslib::bs_theme(
 # ============================================================
 # 2. USER INTERFACE
 # ============================================================
+
+# Komponen item menu sidebar
+menu_item <- function(label, kode, ikon) {
+  
+  shiny::actionButton(
+    inputId = paste0("nav_", kode),
+    label = label,
+    icon = shiny::icon(ikon),
+    class = "menu-item"
+  )
+}
 
 ui <- shiny::fluidPage(
   
@@ -43,162 +52,370 @@ ui <- shiny::fluidPage(
       content = "width=device-width, initial-scale=1"
     ),
     
-    # Custom CSS
     shiny::tags$link(
       rel = "stylesheet",
       type = "text/css",
       href = "css/style.css"
     ),
     
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/sidebar.css"
+    ),
+    
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/kunjungan.css"
+    ),
+    
     shiny::tags$title(APP_TITLE)
   ),
   
-  # MAIN APPLICATION CONTAINER
   shiny::div(
-    class = "app-shell",
     
-    # --------------------------------------------------------
-    # HEADER
-    # --------------------------------------------------------
+    class = "layout-app",
     
-    shiny::div(
-      class = "app-header",
+    bslib::layout_sidebar(
       
-      shiny::div(
-        shiny::h2(APP_TITLE),
-        shiny::p(APP_SUBTITLE)
-      )
-    ),
-    
-    
-    # --------------------------------------------------------
-    # TOOLBAR: UNGGAH DATA + FILTER TAHUN
-    # --------------------------------------------------------
-    
-    shiny::div(
-      class = "global-toolbar",
+      fillable = FALSE,
       
-      shiny::div(
-        class = "upload-filter",
+      # ======================================================
+      # SIDEBAR
+      # ======================================================
+      
+      
+      sidebar = bslib::sidebar(
         
-        shiny::fileInput(
-          "file_data",
-          "Data kunjungan (.xlsx)",
-          multiple = TRUE,
-          accept = c(".xlsx", ".xls"),
-          buttonLabel = "Pilih file",
-          placeholder = "Belum ada file",
-          width = "300px"
-        )
-      ),
-      
-      shiny::div(
-        class = "year-filter",
+        id = "sidebar_utama",
+        width = 250,
+        open = "desktop",
         
-        shiny::selectInput(
-          "tahun_global",
-          "Tahun analisis",
-          choices = "Tidak tersedia",
-          selected = "Tidak tersedia",
-          width = "180px"
-        )
-      ),
-      
-      shiny::div(
-        class = "toolbar-caption",
-        "Unggah satu file Excel untuk setiap tahun. Pilihan tahun digunakan bersama pada seluruh halaman analisis."
-      )
-    ),
-    
-    
-    # --------------------------------------------------------
-    # DATA STATUS
-    # --------------------------------------------------------
-    
-    shiny::uiOutput("data_status"),
-    
-    
-    # --------------------------------------------------------
-    # TAMPILAN AWAL (SEBELUM ADA DATA)
-    # --------------------------------------------------------
-    
-    shiny::conditionalPanel(
-      condition = "!output.data_ready",
-      
-      shiny::div(
-        class = "empty-state",
-        
-        shiny::h3("Unggah data untuk memulai"),
-        
-        shiny::p(
-          "Pilih file Excel kunjungan wisatawan pada kolom \"Data kunjungan\" di atas. ",
-          "Beberapa file bisa dipilih sekaligus untuk membandingkan beberapa tahun."
+        # Identitas aplikasi
+        shiny::div(
+          class = "sidebar-brand",
+          
+          shiny::div(
+            class = "brand-mark",
+            shiny::icon("chart-line")
+          ),
+          
+          shiny::div(
+            shiny::strong("Pariwisata"),
+            shiny::span("Analytics")
+          )
         ),
         
-        shiny::tags$ul(
-          shiny::tags$li(
-            "Format file: Excel (.xlsx atau .xls) dengan sheet bernama \"Rekap\", sama seperti data Dinas Pariwisata Kabupaten Sleman."
+        shiny::div(
+          class = "menu-label",
+          "MENU UTAMA"
+        ),
+        
+        # Dashboard
+        menu_item(
+          "Dashboard",
+          "dashboard",
+          "th-large"
+        ),
+        
+        # Analisis Kunjungan
+        shiny::tags$details(
+          
+          class = "menu-grup-container",
+          id = "grup-kunjungan",
+          open = "open",
+          
+          shiny::tags$summary(
+            class = "menu-grup",
+            
+            shiny::icon("chart-bar"),
+            
+            shiny::span("Analisis Kunjungan"),
+            
+            shiny::icon(
+              "chevron-down",
+              class = "panah"
+            )
           ),
-          shiny::tags$li(
-            "Nama file harus memuat tahun, misalnya Kunjungan_2025.xlsx."
+          
+          shiny::div(
+            class = "submenu",
+            
+            menu_item(
+              "Tren Kunjungan",
+              "tren",
+              "chart-line"
+            ),
+            
+            menu_item(
+              "Profil Wisatawan",
+              "profil",
+              "users"
+            ),
+            
+            menu_item(
+              "Kategori Wisata",
+              "kategori",
+              "layer-group"
+            ),
+            
+            menu_item(
+              "Analisis Wilayah",
+              "wilayah",
+              "map-marker-alt"
+            )
+          )
+        ),
+        
+        # Analisis Destinasi
+        menu_item(
+          "Analisis Destinasi",
+          "destinasi",
+          "map"
+        ),
+        
+        # Peluang Pengembangan
+        menu_item(
+          "Peluang Pengembangan",
+          "peluang",
+          "lightbulb"
+        )
+      ),
+      
+      # ======================================================
+      # KONTEN UTAMA
+      # ======================================================
+      
+      shiny::div(
+        
+        class = "konten-utama",
+        
+        shiny::div(
+          
+          class = "app-shell",
+          
+          
+          # Breadcrumb
+          shiny::div(
+            class = "page-navigation",
+            shiny::textOutput("active_breadcrumb")
           ),
-          shiny::tags$li(
-            "Satu file untuk setiap tahun."
+          
+          
+          # --------------------------------------------------
+          # UPLOAD DATA DAN FILTER TAHUN
+          # --------------------------------------------------
+          
+          shiny::div(
+            
+            class = "global-toolbar",
+            
+            # Upload hanya tampil pada Dashboard
+            shiny::conditionalPanel(
+              
+              condition = paste(
+                "input.main_navigation === 'dashboard'",
+                "|| !input.main_navigation"
+              ),
+              
+              shiny::div(
+                
+                class = "upload-filter",
+                
+                shiny::fileInput(
+                  "file_data",
+                  
+                  "Data kunjungan (.xlsx)",
+                  
+                  multiple = TRUE,
+                  
+                  accept = c(".xlsx", ".xls"),
+                  
+                  buttonLabel = "Pilih file",
+                  
+                  placeholder = "Belum ada file",
+                  
+                  width = "300px"
+                )
+              )
+            ),
+            
+            
+            # Filter tahun berlaku untuk semua halaman
+            shiny::div(
+              
+              class = "year-filter",
+              
+              shiny::selectInput(
+                
+                "tahun_global",
+                
+                "Tahun analisis",
+                
+                choices = "Tidak tersedia",
+                
+                selected = "Tidak tersedia",
+                
+                width = "180px"
+              )
+            ),
+            
+            
+            # Keterangan upload hanya pada Dashboard
+            shiny::conditionalPanel(
+              
+              condition = paste(
+                "input.main_navigation === 'dashboard'",
+                "|| !input.main_navigation"
+              ),
+              
+              shiny::div(
+                
+                class = "toolbar-caption",
+                
+                paste(
+                  "Unggah satu file Excel untuk setiap tahun.",
+                  "Pilihan tahun digunakan bersama",
+                  "pada seluruh halaman analisis."
+                )
+              )
+            )
+          ),
+          
+          # --------------------------------------------------
+          # STATUS DATA
+          # --------------------------------------------------
+          
+          shiny::conditionalPanel(
+            
+            condition = paste(
+              "input.main_navigation === 'dashboard'",
+              "|| !input.main_navigation"
+            ),
+            
+            shiny::uiOutput("data_status")
+          ),
+          
+          # --------------------------------------------------
+          # TAMPILAN SEBELUM ADA DATA
+          # --------------------------------------------------
+          
+          shiny::conditionalPanel(
+            
+            condition = "!output.data_ready",
+            
+            shiny::div(
+              
+              class = "empty-state",
+              
+              shiny::h3(
+                "Unggah data untuk memulai"
+              ),
+              
+              shiny::p(
+                paste(
+                  "Pilih file Excel kunjungan wisatawan",
+                  "melalui Dashboard.",
+                  "Beberapa file bisa dipilih sekaligus",
+                  "untuk membandingkan beberapa tahun."
+                )
+              ),
+              
+              shiny::tags$ul(
+                
+                shiny::tags$li(
+                  'Format file: Excel (.xlsx atau .xls) dengan sheet bernama "Rekap".'
+                ),
+                
+                shiny::tags$li(
+                  "Nama file harus memuat tahun, misalnya Kunjungan_2025.xlsx."
+                ),
+                
+                shiny::tags$li(
+                  "Satu file untuk setiap tahun."
+                )
+              )
+            )
+          ),
+          
+          
+          # --------------------------------------------------
+          # HALAMAN APLIKASI
+          # --------------------------------------------------
+          
+          shiny::tabsetPanel(
+            
+            id = "main_navigation",
+            
+            type = "hidden",
+            
+            selected = "dashboard",
+            
+            shiny::tabPanelBody(
+              "dashboard",
+              dashboard_ui("dashboard")
+            ),
+            
+            shiny::tabPanelBody(
+              "tren",
+              tren_ui("tren")
+            ),
+            
+            shiny::tabPanelBody(
+              "profil",
+              profil_wisatawan_ui("profil_wisatawan")
+            ),
+            
+            shiny::tabPanelBody(
+              "kategori",
+              kategori_wisata_ui("kategori_wisata")
+            ),
+            
+            shiny::tabPanelBody(
+              "wilayah",
+              wilayah_ui("wilayah")
+            ),
+            
+            shiny::tabPanelBody(
+              "destinasi",
+              destinasi_ui("destinasi")
+            ),
+            
+            shiny::tabPanelBody(
+              
+              "peluang",
+              
+              shiny::div(
+                
+                class = "empty-state",
+                
+                shiny::h3("Peluang Pengembangan"),
+                
+                shiny::p(
+                  "Menu ini sedang dikerjakan oleh Anggota 3."
+                )
+              )
+            )
+          ),
+          
+          
+          # --------------------------------------------------
+          # FOOTER
+          # --------------------------------------------------
+          
+          shiny::div(
+            
+            class = "app-footer",
+            
+            paste(
+              "Analisis Pariwisata ·",
+              "Aplikasi analisis statistik kunjungan wisatawan ·",
+              "Data bersumber dari file yang diunggah pengguna"
+            )
           )
         )
       )
-    ),
-    
-    
-    # --------------------------------------------------------
-    # MAIN NAVIGATION (SELALU TAMPIL)
-    # --------------------------------------------------------
-    
-    shiny::tabsetPanel(
-      
-      id = "main_navigation",
-      type = "tabs",
-      
-      shiny::tabPanel(
-        "Dashboard",
-        dashboard_ui("dashboard")
-      ),
-      
-      shiny::tabPanel(
-        "Tren Kunjungan",
-        tren_ui("tren")
-      ),
-      
-      shiny::tabPanel(
-        "Profil Wisatawan",
-        profil_wisatawan_ui("profil_wisatawan")
-      ),
-      
-      shiny::tabPanel(
-        "Kategori Wisata",
-        kategori_wisata_ui("kategori_wisata")
-      ),
-      
-      shiny::tabPanel(
-        "Analisis Destinasi",
-        destinasi_ui("destinasi")
-      ),
-      
-      shiny::tabPanel(
-        "Analisis Wilayah",
-        wilayah_ui("wilayah")
-      )
-    ),
-    
-    
-    # --------------------------------------------------------
-    # FOOTER
-    # --------------------------------------------------------
-    
-    shiny::div(
-      class = "app-footer",
-      
-      "Analisis Pariwisata · Aplikasi analisis statistik kunjungan wisatawan · Data bersumber dari file yang diunggah pengguna"
     )
   )
 )
@@ -211,11 +428,66 @@ ui <- shiny::fluidPage(
 server <- function(input, output, session) {
   
   # ----------------------------------------------------------
-  # STATE DATA (per sesi pengguna, tidak disimpan ke disk)
+  # NAVIGASI SIDEBAR
   # ----------------------------------------------------------
   
-  app_data     <- shiny::reactiveVal(NULL)
-  app_info     <- shiny::reactiveVal(NULL)
+  daftar_menu <- c(
+    "dashboard",
+    "tren",
+    "profil",
+    "kategori",
+    "wilayah",
+    "destinasi",
+    "peluang"
+  )
+  
+  lapply(daftar_menu, function(menu) {
+    
+    shiny::observeEvent(
+      input[[paste0("nav_", menu)]],
+      {
+        shiny::updateTabsetPanel(
+          session,
+          "main_navigation",
+          selected = menu
+        )
+      },
+      ignoreInit = TRUE
+    )
+  })
+  
+  # Breadcrumb halaman
+  output$active_breadcrumb <- shiny::renderText({
+    
+    shiny::req(input$main_navigation)
+    
+    switch(
+      
+      input$main_navigation,
+      
+      dashboard = "Dashboard",
+      
+      tren = "Analisis Kunjungan / Tren Kunjungan",
+      
+      profil = "Analisis Kunjungan / Profil Wisatawan",
+      
+      kategori = "Analisis Kunjungan / Kategori Wisata",
+      
+      wilayah = "Analisis Kunjungan / Analisis Wilayah",
+      
+      destinasi = "Analisis Destinasi",
+      
+      peluang = "Peluang Pengembangan"
+    )
+  })
+  
+  
+  # ----------------------------------------------------------
+  # STATE DATA
+  # ----------------------------------------------------------
+  
+  app_data <- shiny::reactiveVal(NULL)
+  app_info <- shiny::reactiveVal(NULL)
   upload_error <- shiny::reactiveVal(NULL)
   
   
@@ -228,29 +500,42 @@ server <- function(input, output, session) {
     berkas <- input$file_data
     
     hasil <- tryCatch(
+      
       shiny::withProgress(
         message = "Membaca file Excel...",
         value = 0.5,
-        baca_unggahan(berkas$datapath, berkas$name)
+        baca_unggahan(
+          berkas$datapath,
+          berkas$name
+        )
       ),
+      
       unggahan_gagal = function(e) {
         upload_error(e$gagal)
         NULL
       },
+      
       error = function(e) {
         upload_error(conditionMessage(e))
         NULL
       }
     )
     
-    # Jika gagal, data sebelumnya (kalau ada) tetap dipakai.
+    # Jika gagal, data sebelumnya tetap digunakan
     if (is.null(hasil)) {
       return()
     }
     
-    # File yang gagal dilewati, file lain tetap dimuat.
-    upload_error(if (length(hasil$gagal) > 0) hasil$gagal else NULL)
+    upload_error(
+      if (length(hasil$gagal) > 0) {
+        hasil$gagal
+      } else {
+        NULL
+      }
+    )
+    
     app_data(hasil$data)
+    
     app_info(list(
       files = hasil$dimuat,
       peringatan = hasil$peringatan
@@ -268,11 +553,18 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
-  # PENANDA DATA SIAP (dipakai conditionalPanel di UI)
+  # PENANDA DATA SIAP
   # ----------------------------------------------------------
   
-  output$data_ready <- shiny::reactive(!is.null(app_data()))
-  shiny::outputOptions(output, "data_ready", suspendWhenHidden = FALSE)
+  output$data_ready <- shiny::reactive(
+    !is.null(app_data())
+  )
+  
+  shiny::outputOptions(
+    output,
+    "data_ready",
+    suspendWhenHidden = FALSE
+  )
   
   
   # ----------------------------------------------------------
@@ -319,9 +611,11 @@ server <- function(input, output, session) {
     if (!is.null(upload_error())) {
       
       pesan_error <- shiny::div(
+        
         class = "notice notice-danger",
         
         shiny::strong(
+          
           if (is.null(app_data())) {
             "File belum dapat dimuat."
           } else {
@@ -330,7 +624,10 @@ server <- function(input, output, session) {
         ),
         
         shiny::tags$ul(
-          lapply(upload_error(), shiny::tags$li)
+          lapply(
+            upload_error(),
+            shiny::tags$li
+          )
         )
       )
     }
@@ -343,6 +640,7 @@ server <- function(input, output, session) {
       info <- app_info()
       
       pesan_sukses <- shiny::div(
+        
         class = "notice notice-success",
         
         shiny::p(
@@ -357,23 +655,38 @@ server <- function(input, output, session) {
         
         shiny::p(
           class = "notice-detail",
-          paste("File:", paste(info$files, collapse = ", "))
+          paste(
+            "File:",
+            paste(info$files, collapse = ", ")
+          )
         ),
         
         if (length(info$peringatan) > 0) {
+          
           shiny::tags$details(
+            
             shiny::tags$summary(
-              paste0(length(info$peringatan), " catatan saat membaca file")
+              paste0(
+                length(info$peringatan),
+                " catatan saat membaca file"
+              )
             ),
+            
             shiny::tags$ul(
-              lapply(info$peringatan, shiny::tags$li)
+              lapply(
+                info$peringatan,
+                shiny::tags$li
+              )
             )
           )
         }
       )
     }
     
-    shiny::tagList(pesan_error, pesan_sukses)
+    shiny::tagList(
+      pesan_error,
+      pesan_sukses
+    )
   })
   
   
@@ -416,7 +729,6 @@ server <- function(input, output, session) {
     data_shared,
     selected_year
   )
-  
 }
 
 

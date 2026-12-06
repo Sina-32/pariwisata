@@ -3,47 +3,57 @@ profil_wisatawan_ui <- function(id) {
   ns <- shiny::NS(id)
   
   shiny::tagList(
-    shiny::h3("Profil Wisatawan"),
-    shiny::p(
-      "Membandingkan komposisi kunjungan wisatawan nusantara dan mancanegara."
-    ),
-    
-    shiny::fluidRow(
-      shiny::column(
-        6,
-        shiny::wellPanel(
-          shiny::h4("Komposisi WNI dan WNA"),
-          shiny::plotOutput(
-            ns("composition_plot"),
-            height = "300px"
-          )
+    shiny::div(
+      class = "kj-halaman kj-profil",
+      
+      shiny::h3("Profil Wisatawan"),
+      
+      shiny::p(
+        class = "kj-sub",
+        "Perbandingan kunjungan wisatawan nusantara (WNI) dan mancanegara (WNA)."
+      ),
+      
+      # Kartu statistik
+      shiny::uiOutput(ns("kartu")),
+      
+      # Perbandingan kunjungan bulanan
+      shiny::div(
+        class = "kj-panel",
+        
+        shiny::h4("Perbandingan kunjungan setiap bulan"),
+        
+        shiny::p(
+          class = "kj-sub",
+          "Perbandingan jumlah kunjungan WNI dan WNA pada tahun terpilih."
+        ),
+        
+        plotly::plotlyOutput(
+          ns("grafik_bulanan"),
+          height = "340px"
+        ),
+        
+        shiny::div(
+          class = "kj-catatan-grafik",
+          "Grafik menampilkan perbandingan WNI dan WNA berdasarkan data bulan yang tersedia."
         )
       ),
       
-      shiny::column(
-        6,
-        shiny::wellPanel(
-          shiny::h4("Ringkasan kelompok wisatawan"),
-          DT::DTOutput(ns("profile_table")),
-          
-          shiny::h4("Probabilitas empiris kunjungan WNA"),
-          shiny::textOutput(ns("wna_probability"))
-        )
-      )
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Komposisi kunjungan setiap bulan"),
-      shiny::plotOutput(
-        ns("monthly_plot"),
-        height = "340px"
+      # Komposisi wisatawan
+      shiny::div(
+        class = "kj-panel",
+        
+        shiny::h4("Komposisi Wisatawan"),
+        
+        shiny::uiOutput(ns("komposisi"))
       ),
-      shiny::textOutput(ns("monthly_note"))
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Catatan kualitas data"),
-      shiny::textOutput(ns("quality_note"))
+      
+      # Catatan kualitas data
+      shiny::textOutput(
+        ns("catatan_data"),
+        container = function(...) {
+          shiny::p(class = "kj-catatan", ...)
+        }
+      )
     )
   )
 }

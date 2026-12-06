@@ -1,51 +1,48 @@
-
 kategori_wisata_ui <- function(id) {
   ns <- shiny::NS(id)
   
   shiny::tagList(
-    shiny::h3("Kategori Wisata"),
-    shiny::p(
-      "Membandingkan jumlah kunjungan pada kategori utama sesuai klasifikasi sumber data."
-    ),
-    
-    shiny::fluidRow(
-      shiny::column(
-        7,
-        shiny::wellPanel(
-          shiny::h4("Jumlah kunjungan per kategori"),
-          shiny::plotOutput(
-            ns("category_plot"),
-            height = "340px"
-          )
+
+    shiny::div(
+      class = "kj-halaman",
+      
+      shiny::h3("Kategori Wisata"),
+      shiny::p(class = "kj-sub", "Perbandingan kunjungan berdasarkan kategori wisata."),
+      
+      shiny::uiOutput(ns("kartu")),
+      
+      
+      shiny::div(
+        class = "kj-dua-kolom sama",
+        
+        shiny::div(
+          class = "kj-panel",
+          shiny::h4("Total kunjungan per kategori"),
+          
+          shiny::p(
+            class = "kj-sub",
+            "Perbandingan jumlah kunjungan pada setiap kategori wisata pada tahun terpilih."
+          ),
+          plotly::plotlyOutput(ns("grafik"), height = "300px")
+        ),
+        
+        shiny::div(
+          class = "kj-panel",
+          shiny::h4("Rincian kategori wisata"),
+          
+          shiny::p(
+            class = "kj-sub",
+            "Rincian jumlah kunjungan, kontribusi, dan perubahan kunjungan dibandingkan tahun sebelumnya."
+          ),
+          
+          shiny::uiOutput(ns("tabel"))
         )
       ),
       
-      shiny::column(
-        5,
-        shiny::wellPanel(
-          shiny::h4("Komposisi kategori"),
-          shiny::plotOutput(
-            ns("category_donut"),
-            height = "300px"
-          )
-        )
+      shiny::textOutput(
+        ns("catatan_data"),
+        container = function(...) shiny::p(class = "kj-catatan", ...)
       )
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Perbandingan dan kontribusi kategori"),
-      DT::DTOutput(ns("category_table")),
-      shiny::textOutput(ns("category_note"))
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Rincian subkategori"),
-      shiny::textOutput(ns("subcategory_note"))
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Catatan kualitas data"),
-      shiny::textOutput(ns("quality_note"))
     )
   )
 }
