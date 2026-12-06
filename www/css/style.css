@@ -1,535 +1,273 @@
+
 /* ============================================================
-   TAMBAHAN STYLE - Sleman Tourism Insight
-   Tempel di BAGIAN PALING BAWAH www/css/style.css
+   STYLE GLOBAL - ANALISIS PARIWISATA
    ============================================================ */
 
+/* 1. Variabel tema aplikasi */
+
 :root {
+  /* Warna */
   --sti-primary: #795548;
   --sti-secondary: #A98262;
   --sti-bg: #FAF8F5;
   --sti-fg: #352820;
-  --sti-muted: #8a7a6e;
-  --sti-line: #e6ddd3;
-  --sti-card: #ffffff;
+  --sti-muted: #8A7A6E;
+  --sti-line: #E6DDD3;
+  --sti-card: #FFFFFF;
+  --sti-title: #3E2723;
+  --sti-description: #6F5F54;
+  --sti-grid: #EFE6DD;
+  --sti-brown: #5D4037;
+  --sti-gold: #C9A66B;
+  --sti-soft: #F1ECE6;
+  --sti-hover: #F5F1ED;
+  --sti-active: #EEE8E2;
+  --sti-disabled: #B9A99B;
+
+  /* Jenis font */
+  --sti-font: "Lato", Arial, sans-serif;
+
+  /* Ukuran font */
+  --sti-page-title: 28px;
+  --sti-panel-title: 18px;
+  --sti-panel-description: 14px;
+  --sti-card-title: 12px;
+  --sti-card-value-min: 18px;
+  --sti-card-value-max: 24px;
+  --sti-card-caption: 12px;
+  --sti-table: 13px;
+
+  /* Radius */
   --sti-radius: 14px;
 }
 
-/* ---------- Kontainer utama: tidak melebar di layar besar ---------- */
+/* Font dasar aplikasi */
+body {
+  font-family: var(--sti-font);
+}
+
+/* 2. Kontainer utama */
+
 .app-shell {
   max-width: 1280px;
   margin: 0 auto;
   padding: 24px 24px 40px;
 }
 
-/* ---------- Header ---------- */
+
+/* 3. Header aplikasi */
+
 .app-header {
   display: flex;
   align-items: center;
   gap: 16px;
   margin-bottom: 20px;
 }
+
 .app-header h2 {
   margin: 0;
   font-weight: 700;
   color: var(--sti-fg);
 }
+
 .app-header p {
   margin: 2px 0 0;
   color: var(--sti-muted);
 }
+
 .brand-mark {
   flex: 0 0 auto;
   width: 52px;
   height: 52px;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   border-radius: 14px;
   background: var(--sti-primary);
-  color: #fff;
+  color: var(--sti-card);
+
   font-weight: 700;
   letter-spacing: 1px;
   font-size: 0.95rem;
 }
 
-/* ---------- Toolbar filter tahun (satu baris) ---------- */
+
+/* 4. Toolbar dan filter tahun */
+
 .global-toolbar {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   flex-wrap: wrap;
+
   gap: 16px;
   padding: 14px 18px;
   margin-bottom: 14px;
+
   background: var(--sti-card);
   border: 1px solid var(--sti-line);
   border-radius: var(--sti-radius);
 }
+
 .global-toolbar .form-group,
 .global-toolbar .shiny-input-container {
   margin-bottom: 0;
 }
+
 .toolbar-caption {
+  flex: 1 1 100%;
   padding-bottom: 8px;
   color: var(--sti-muted);
   font-size: 0.9rem;
 }
 
-/* ---------- Notice status data ---------- */
+
+/* 5. Status data */
+
 .notice {
   padding: 10px 16px;
   margin-bottom: 18px;
   border-radius: 10px;
   font-size: 0.9rem;
 }
+
 .notice-success {
-  background: #f1ece6;
+  background: var(--sti-soft);
   border-left: 4px solid var(--sti-primary);
   color: var(--sti-fg);
 }
+
 .notice-danger {
   background: #fdecea;
   border-left: 4px solid #c0392b;
   color: #7b241c;
 }
 
-/* ---------- Tab navigasi ---------- */
-.app-shell .nav-tabs {
-  border-bottom: 2px solid var(--sti-line);
-  margin-bottom: 24px;
-  gap: 4px;
-}
-.app-shell .nav-tabs .nav-link {
-  color: var(--sti-primary);
-  font-weight: 600;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
-  padding: 10px 18px;
-}
-.app-shell .nav-tabs .nav-link:hover {
-  background: #f1ece6;
-}
-.app-shell .nav-tabs .nav-link.active {
-  color: var(--sti-fg);
-  background: transparent;
-  border-bottom-color: var(--sti-primary);
-}
-
-/* ---------- Judul seksi di dalam tab: beri jarak ---------- */
-.tab-content h3,
-.tab-content h4 {
-  margin-top: 32px;
-  margin-bottom: 4px;
-  color: var(--sti-fg);
-  font-weight: 700;
-}
-.tab-content h3 + p,
-.tab-content h4 + p {
-  color: var(--sti-muted);
-  margin-bottom: 14px;
-}
-
-/* ---------- Grafik tampil seperti kartu ---------- */
-.tab-content .html-widget,
-.tab-content .shiny-plot-output {
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
-  border-radius: var(--sti-radius);
-  padding: 8px;
-}
-
-/* ---------- Tabel ---------- */
-.tab-content table {
-  width: 100%;
-}
-.tab-content table th,
-.tab-content table td {
-  padding: 10px 14px;
-}
-
-/* ---------- Footer ---------- */
-.app-footer {
-  margin-top: 40px;
-  padding-top: 16px;
-  border-top: 1px solid var(--sti-line);
-  color: var(--sti-muted);
-  font-size: 0.85rem;
-  text-align: center;
-}
-
-/* ---------- Layar kecil ---------- */
-@media (max-width: 768px) {
-  .app-shell { padding: 16px; }
-  .global-toolbar { align-items: stretch; }
-}
-
-/* ============================================================
-   TAMBAHAN STYLE - Sleman Tourism Insight
-   Tempel di BAGIAN PALING BAWAH www/css/style.css
-   ============================================================ */
-
-:root {
-  --sti-primary: #795548;
-  --sti-secondary: #A98262;
-  --sti-bg: #FAF8F5;
-  --sti-fg: #352820;
-  --sti-muted: #8a7a6e;
-  --sti-line: #e6ddd3;
-  --sti-card: #ffffff;
-  --sti-radius: 14px;
-}
-
-/* ---------- Kontainer utama: tidak melebar di layar besar ---------- */
-.app-shell {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px 24px 40px;
-}
-
-/* ---------- Header ---------- */
-.app-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.app-header h2 {
-  margin: 0;
-  font-weight: 700;
-  color: var(--sti-fg);
-}
-.app-header p {
-  margin: 2px 0 0;
-  color: var(--sti-muted);
-}
-.brand-mark {
-  flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: var(--sti-primary);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 1px;
-  font-size: 0.95rem;
-}
-
-/* ---------- Toolbar filter tahun (satu baris) ---------- */
-.global-toolbar {
-  display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 14px 18px;
-  margin-bottom: 14px;
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
-  border-radius: var(--sti-radius);
-}
-.global-toolbar .form-group,
-.global-toolbar .shiny-input-container {
-  margin-bottom: 0;
-}
-.toolbar-caption {
-  padding-bottom: 8px;
-  color: var(--sti-muted);
-  font-size: 0.9rem;
-}
-
-/* ---------- Notice status data ---------- */
-.notice {
-  padding: 10px 16px;
-  margin-bottom: 18px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-}
-.notice-success {
-  background: #f1ece6;
-  border-left: 4px solid var(--sti-primary);
-  color: var(--sti-fg);
-}
-.notice-danger {
-  background: #fdecea;
-  border-left: 4px solid #c0392b;
-  color: #7b241c;
-}
-
-/* ---------- Tab navigasi ---------- */
-.app-shell .nav-tabs {
-  border-bottom: 2px solid var(--sti-line);
-  margin-bottom: 24px;
-  gap: 4px;
-}
-.app-shell .nav-tabs .nav-link {
-  color: var(--sti-primary);
-  font-weight: 600;
-  border: 0;
-  border-bottom: 3px solid transparent;
-  border-radius: 8px 8px 0 0;
-  padding: 10px 18px;
-}
-.app-shell .nav-tabs .nav-link:hover {
-  background: #f1ece6;
-}
-.app-shell .nav-tabs .nav-link.active {
-  color: var(--sti-fg);
-  background: transparent;
-  border-bottom-color: var(--sti-primary);
-}
-
-/* ---------- Judul seksi di dalam tab: beri jarak ---------- */
-.tab-content h3,
-.tab-content h4 {
-  margin-top: 32px;
-  margin-bottom: 4px;
-  color: var(--sti-fg);
-  font-weight: 700;
-}
-.tab-content h3 + p,
-.tab-content h4 + p {
-  color: var(--sti-muted);
-  margin-bottom: 14px;
-}
-
-/* ---------- Grafik tampil seperti kartu ---------- */
-.tab-content .html-widget,
-.tab-content .shiny-plot-output {
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
-  border-radius: var(--sti-radius);
-  padding: 0;
-  overflow: hidden;
-}
-
-/* ---------- Tabel ---------- */
-.tab-content table {
-  width: 100%;
-}
-.tab-content table th,
-.tab-content table td {
-  padding: 10px 14px;
-}
-
-/* ---------- Footer ---------- */
-.app-footer {
-  margin-top: 40px;
-  padding-top: 16px;
-  border-top: 1px solid var(--sti-line);
-  color: var(--sti-muted);
-  font-size: 0.85rem;
-  text-align: center;
-}
-
-/* ---------- Kolom unggah data ---------- */
-.upload-filter .form-group,
-.upload-filter .shiny-input-container {
-  margin-bottom: 0;
-}
-.upload-filter .input-group {
-  flex-wrap: nowrap;
-}
-.upload-filter .btn-file,
-.upload-filter .btn {
-  background: var(--sti-primary);
-  border-color: var(--sti-primary);
-  color: #fff;
-}
-.upload-filter .progress {
-  margin-top: 6px;
-  height: 6px;
-}
-.upload-filter .progress-bar {
-  background-color: var(--sti-primary);
-}
-
-/* ---------- Isi kotak status ---------- */
 .notice p {
   margin: 0;
 }
+
 .notice p + p,
 .notice p + details {
   margin-top: 4px;
 }
+
 .notice-detail {
   color: var(--sti-muted);
   font-size: 0.85rem;
 }
+
+.notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
 .notice details {
   margin-top: 6px;
   font-size: 0.85rem;
 }
+
 .notice summary {
   cursor: pointer;
   color: var(--sti-primary);
 }
 
-/* ---------- Tampilan awal sebelum ada data ---------- */
-.empty-state {
-  max-width: 720px;
-  margin: 24px auto 0;
-  padding: 32px 36px;
-  background: var(--sti-card);
-  border: 1px dashed var(--sti-secondary);
-  border-radius: var(--sti-radius);
-}
-.empty-state h3 {
-  margin: 0 0 8px;
-  color: var(--sti-fg);
-  font-weight: 700;
-}
-.empty-state p {
-  color: var(--sti-fg);
-}
-.empty-state ul {
-  margin: 12px 0 0;
-  padding-left: 20px;
-  color: var(--sti-muted);
-}
-.empty-state li + li {
-  margin-top: 4px;
-}
 
-/* ---------- Layar kecil ---------- */
-@media (max-width: 768px) {
-  .app-shell { padding: 16px; }
-  .global-toolbar { align-items: stretch; }
-}
+/* 6. Tab navigasi */
 
-/* ============================================================
-   TAMBAHAN STYLE - Sleman Tourism Insight
-   Tempel di BAGIAN PALING BAWAH www/css/style.css
-   ============================================================ */
-
-:root {
-  --sti-primary: #795548;
-  --sti-secondary: #A98262;
-  --sti-bg: #FAF8F5;
-  --sti-fg: #352820;
-  --sti-muted: #8a7a6e;
-  --sti-line: #e6ddd3;
-  --sti-card: #ffffff;
-  --sti-radius: 14px;
-}
-
-/* ---------- Kontainer utama: tidak melebar di layar besar ---------- */
-.app-shell {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 24px 24px 40px;
-}
-
-/* ---------- Header ---------- */
-.app-header {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.app-header h2 {
-  margin: 0;
-  font-weight: 700;
-  color: var(--sti-fg);
-}
-.app-header p {
-  margin: 2px 0 0;
-  color: var(--sti-muted);
-}
-.brand-mark {
-  flex: 0 0 auto;
-  width: 52px;
-  height: 52px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 14px;
-  background: var(--sti-primary);
-  color: #fff;
-  font-weight: 700;
-  letter-spacing: 1px;
-  font-size: 0.95rem;
-}
-
-/* ---------- Toolbar filter tahun (satu baris) ---------- */
-.global-toolbar {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 16px;
-  padding: 14px 18px;
-  margin-bottom: 14px;
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
-  border-radius: var(--sti-radius);
-}
-.global-toolbar .form-group,
-.global-toolbar .shiny-input-container {
-  margin-bottom: 0;
-}
-.toolbar-caption {
-  flex: 1 1 100%;
-  color: var(--sti-muted);
-  font-size: 0.9rem;
-}
-
-/* ---------- Notice status data ---------- */
-.notice {
-  padding: 10px 16px;
-  margin-bottom: 18px;
-  border-radius: 10px;
-  font-size: 0.9rem;
-}
-.notice-success {
-  background: #f1ece6;
-  border-left: 4px solid var(--sti-primary);
-  color: var(--sti-fg);
-}
-.notice-danger {
-  background: #fdecea;
-  border-left: 4px solid #c0392b;
-  color: #7b241c;
-}
-
-/* ---------- Tab navigasi ---------- */
 .app-shell .nav-tabs {
   border-bottom: 2px solid var(--sti-line);
   margin-bottom: 24px;
   gap: 4px;
 }
+
 .app-shell .nav-tabs .nav-link {
   color: var(--sti-primary);
   font-weight: 600;
+
   border: 0;
   border-bottom: 3px solid transparent;
   border-radius: 8px 8px 0 0;
+
   padding: 10px 18px;
 }
+
 .app-shell .nav-tabs .nav-link:hover {
-  background: #f1ece6;
+  background: var(--sti-soft);
 }
+
 .app-shell .nav-tabs .nav-link.active {
   color: var(--sti-fg);
   background: transparent;
   border-bottom-color: var(--sti-primary);
 }
 
-/* ---------- Judul seksi di dalam tab: beri jarak ---------- */
-.tab-content h3,
-.tab-content h4 {
+
+
+/* 7. Judul dan deskripsi umum */
+
+:where(.tab-content) h3,
+:where(.tab-content) h4 {
   margin-top: 32px;
   margin-bottom: 4px;
   color: var(--sti-fg);
   font-weight: 700;
 }
-.tab-content h3 + p,
-.tab-content h4 + p {
+
+:where(.tab-content) h3 + p,
+:where(.tab-content) h4 + p {
   color: var(--sti-muted);
   margin-bottom: 14px;
 }
 
-/* ---------- Grafik tampil seperti kartu ---------- */
+
+/* Judul dan deskripsi halaman analisis */
+
+.kj-halaman h3 {
+  font-size: var(--sti-page-title);
+  color: var(--sti-title);
+  font-weight: 700;
+  margin: 8px 0 2px;
+}
+
+.kj-halaman .kj-sub {
+  color: var(--sti-description);
+  margin-bottom: 16px;
+}
+
+
+/* Standar judul panel */
+
+.dashboard-card h4,
+.kj-panel h4 {
+  font-size: var(--sti-panel-title);
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 4px;
+}
+
+
+/* Standar deskripsi panel */
+
+.dashboard-card .card-description,
+.kj-panel .kj-sub {
+  font-size: var(--sti-panel-description);
+  font-weight: 400;
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+
+.kj-panel h4 {
+  color: var(--sti-title);
+}
+
+.kj-panel .kj-sub {
+  color: var(--sti-description);
+}
+
+/* 8. Tampilan grafik */
+
 .tab-content .html-widget,
 .tab-content .shiny-plot-output {
   background: var(--sti-card);
@@ -539,42 +277,38 @@
   overflow: hidden;
 }
 
-/* ---------- Tabel ---------- */
-.tab-content table {
+/* 9. Tabel umum */
+
+:where(.tab-content) table {
   width: 100%;
 }
-.tab-content table th,
-.tab-content table td {
+:where(.tab-content) table:where(:not(.kj-tabel)) th,
+:where(.tab-content) table:where(:not(.kj-tabel)) td {
   padding: 10px 14px;
 }
 
-/* ---------- Footer ---------- */
-.app-footer {
-  margin-top: 40px;
-  padding-top: 16px;
-  border-top: 1px solid var(--sti-line);
-  color: var(--sti-muted);
-  font-size: 0.85rem;
-  text-align: center;
-}
+/* 10. Kolom unggah data */
 
-/* ---------- Kolom unggah data ---------- */
 .upload-filter .form-group,
 .upload-filter .shiny-input-container {
   margin-bottom: 0;
 }
+
 .upload-filter .input-group {
   flex-wrap: nowrap;
 }
+
 .upload-filter .btn-file,
 .upload-filter .btn {
   background: var(--sti-primary);
   border-color: var(--sti-primary);
-  color: #fff;
+  color: var(--sti-card);
 }
+
 .upload-filter .shiny-input-container {
   position: relative;
 }
+
 .upload-filter .progress {
   position: absolute;
   left: 0;
@@ -583,64 +317,503 @@
   height: 4px;
   margin: 0;
 }
+
 .upload-filter .progress-bar {
   background-color: var(--sti-primary);
   font-size: 0;
 }
 
-/* ---------- Isi kotak status ---------- */
-.notice p {
-  margin: 0;
-}
-.notice p + p,
-.notice p + details {
-  margin-top: 4px;
-}
-.notice-detail {
-  color: var(--sti-muted);
-  font-size: 0.85rem;
-}
-.notice ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
-}
-.notice details {
-  margin-top: 6px;
-  font-size: 0.85rem;
-}
-.notice summary {
-  cursor: pointer;
-  color: var(--sti-primary);
-}
 
-/* ---------- Tampilan awal sebelum ada data ---------- */
+/* 11. Tampilan sebelum ada data */
+
 .empty-state {
   max-width: 720px;
   margin: 24px auto 0;
   padding: 32px 36px;
+
   background: var(--sti-card);
   border: 1px dashed var(--sti-secondary);
   border-radius: var(--sti-radius);
 }
+
 .empty-state h3 {
   margin: 0 0 8px;
   color: var(--sti-fg);
   font-weight: 700;
 }
+
 .empty-state p {
   color: var(--sti-fg);
 }
+
 .empty-state ul {
   margin: 12px 0 0;
   padding-left: 20px;
   color: var(--sti-muted);
 }
+
 .empty-state li + li {
   margin-top: 4px;
 }
 
-/* ---------- Layar kecil ---------- */
-@media (max-width: 768px) {
-  .app-shell { padding: 16px; }
-  .global-toolbar { align-items: stretch; }
+
+/* 12. Footer */
+
+.app-footer {
+  margin-top: 40px;
+  padding-top: 16px;
+
+  border-top: 1px solid var(--sti-line);
+  color: var(--sti-muted);
+
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* 13. Tampilan responsif */
+
+@media (max-width: 1023.98px) {
+
+    .konten-utama,
+    .app-shell {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .app-shell {
+        padding: 16px;
+    }
+
+    .global-toolbar {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        align-items: stretch;
+    }
+}
+
+/* Smartphone */
+
+@media (max-width: 575.98px) {
+
+    .app-shell {
+        padding: 12px;
+    }
+
+    .global-toolbar {
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    .global-toolbar > *,
+    .global-toolbar .form-group,
+    .global-toolbar .shiny-input-container {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .global-toolbar .toolbar-caption {
+        flex: none;
+        width: 100%;
+    }
+
+    .upload-filter .input-group {
+        width: 100%;
+    }
+
+    .empty-state {
+        padding: 20px;
+    }
+}
+
+
+/* ============================================================
+   14. KOMPONEN ANALISIS GLOBAL
+   ============================================================ */
+
+
+/* Susunan kartu statistik */
+
+.kj-kartu-baris {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.kj-kartu-baris.dua {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+
+/* Kartu statistik */
+
+.kj-kartu {
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 12px;
+
+  padding: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  min-width: 0;
+}
+
+.kj-kartu-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.kj-kartu-judul {
+  font-size: var(--sti-card-title);
+  color: var(--sti-description);
+}
+
+.kj-kartu-ikon {
+  color: var(--sti-primary);
+  font-size: 15px;
+}
+
+.kj-kartu-nilai {
+  font-size: clamp(
+    var(--sti-card-value-min),
+    2.4vw,
+    var(--sti-card-value-max)
+  );
+
+  color: var(--sti-title);
+  overflow-wrap: anywhere;
+}
+
+.kj-kartu-catatan {
+  font-size: var(--sti-card-caption);
+  color: var(--sti-description);
+}
+
+/* Susunan kolom */
+
+.kj-dua-kolom {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.kj-dua-kolom.sama {
+  grid-template-columns: 1fr 1fr;
+}
+
+.kj-dua-kolom.tabel-lebar {
+  grid-template-columns: 2fr 3fr;
+}
+
+
+/* Panel analisis */
+
+.kj-panel {
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 12px;
+
+  padding: 16px;
+  margin-bottom: 12px;
+
+  min-width: 0;
+}
+
+.kj-dua-kolom .kj-panel {
+  margin-bottom: 0;
+}
+
+
+/* Indikator perubahan dan catatan */
+
+.kj-chip {
+  display: inline-block;
+
+  background: var(--sti-grid);
+  color: var(--sti-brown);
+
+  border-radius: 20px;
+  padding: 2px 12px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kj-catatan {
+  font-size: 12px;
+  color: var(--sti-description);
+}
+
+.kj-catatan-grafik {
+  background: var(--sti-bg);
+  color: var(--sti-description);
+
+  font-size: var(--sti-panel-description);
+  line-height: 1.6;
+
+  padding: 12px 14px;
+  margin-top: 12px;
+
+  border-radius: 8px;
+}
+
+/* Template tabel */
+
+.kj-tabel-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.kj-tabel {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--sti-table);
+}
+
+.kj-tabel th {
+  text-align: left;
+  color: var(--sti-description);
+  font-weight: 600;
+  white-space: nowrap;
+
+  padding: 8px;
+  border-bottom: 2px solid var(--sti-line);
+}
+
+.kj-tabel td {
+  padding: 8px;
+  border-bottom: 1px solid var(--sti-grid);
+  color: var(--sti-title);
+}
+
+.kj-tabel th:not(:first-child),
+.kj-tabel td:not(:first-child) {
+  text-align: right;
+}
+
+
+/* Dropdown rincian data */
+
+.kj-rincian {
+  margin-top: 20px;
+}
+
+.kj-rincian > summary {
+  color: var(--sti-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kj-rincian[open] > summary {
+  margin-bottom: 12px;
+}
+
+
+/* Template DataTables */
+
+table.kj-tabel.dataTable {
+  width: 100% !important;
+  border-collapse: collapse;
+}
+
+table.kj-tabel.dataTable th {
+  background: var(--sti-card);
+  border-bottom: 2px solid var(--sti-line);
+}
+
+table.kj-tabel.dataTable td {
+  background: var(--sti-card);
+  border-bottom: 1px solid var(--sti-grid);
+}
+
+
+/* Mencegah konten melebar keluar panel */
+
+.kj-halaman {
+  min-width: 0;
+}
+
+.kj-panel .html-widget,
+.kj-panel .shiny-plot-output {
+  max-width: 100%;
+}
+
+
+/* Responsivitas komponen analisis - Tablet */
+
+@media (max-width: 900px) {
+
+  .kj-kartu-baris {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kj-dua-kolom,
+  .kj-dua-kolom.sama,
+  .kj-dua-kolom.tabel-lebar {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* Responsivitas komponen analisis - Smartphone */
+
+@media (max-width: 576px) {
+
+  .kj-kartu-baris,
+  .kj-kartu-baris.dua {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .kj-kartu,
+  .kj-panel {
+    padding: 12px;
+  }
+}
+
+/* ============================================================
+   PAGINATION GLOBAL - MODERN COMPACT
+   ============================================================ */
+
+
+/* Informasi jumlah baris */
+
+.app-pagination .dataTables_info,
+.app-pagination .dt-info {
+    float: none;
+    text-align: center;
+
+    color: var(--sti-muted);
+    font-size: 12px;
+
+    padding-top: 12px;
+    margin-bottom: 8px;
+}
+
+
+/* Kontainer pagination */
+
+.app-pagination .dataTables_paginate,
+.app-pagination .dt-paging,
+.app-pagination .dt-paging nav,
+.app-pagination .pagination,
+.app-pagination .dataTables_paginate > span {
+    float: none;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+
+    gap: 6px;
+
+    padding: 0;
+    margin: 0;
+
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+
+/* Tombol pagination */
+
+.app-pagination .paginate_button,
+.app-pagination .dt-paging-button,
+.app-pagination .page-link {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+
+    width: 32px;
+    min-width: 32px;
+    height: 32px;
+
+    padding: 0 !important;
+    margin: 0 !important;
+
+    background: transparent !important;
+    color: var(--sti-description) !important;
+
+    border: none !important;
+    border-radius: 6px !important;
+    box-shadow: none !important;
+
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1;
+
+    text-decoration: none !important;
+}
+
+
+/* Hover tombol */
+
+.app-pagination .paginate_button:hover,
+.app-pagination .dt-paging-button:hover,
+.app-pagination .page-link:hover {
+    background: var(--sti-hover) !important;
+    color: var(--sti-primary) !important;
+}
+
+
+/* Halaman aktif */
+
+.app-pagination .paginate_button.current,
+.app-pagination .dt-paging-button.current,
+.app-pagination .page-item.active > .page-link {
+    background: var(--sti-primary) !important;
+    color: var(--sti-card) !important;
+
+    font-weight: 600;
+}
+
+
+/* Previous dan Next */
+
+.app-pagination .paginate_button.previous,
+.app-pagination .paginate_button.next,
+.app-pagination .dt-paging-button.previous,
+.app-pagination .dt-paging-button.next,
+.app-pagination .previous > .page-link,
+.app-pagination .next > .page-link {
+    font-size: 18px;
+    color: var(--sti-primary) !important;
+}
+
+
+/* Tombol tidak aktif */
+
+.app-pagination .paginate_button.disabled,
+.app-pagination .dt-paging-button.disabled,
+.app-pagination .dt-paging-button:disabled,
+.app-pagination .page-item.disabled > .page-link {
+    background: transparent !important;
+    color: var(--sti-disabled) !important;
+
+    opacity: 1;
+    cursor: default !important;
+}
+
+
+/* Fokus navigasi keyboard */
+
+.app-pagination .paginate_button:focus-visible,
+.app-pagination .dt-paging-button:focus-visible,
+.app-pagination .page-link:focus-visible {
+    outline: 2px solid var(--sti-secondary);
+    outline-offset: 2px;
 }

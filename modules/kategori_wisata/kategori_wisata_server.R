@@ -1,177 +1,64 @@
-
 kategori_wisata_server <- function(id, data, selected_year) {
   shiny::moduleServer(id, function(input, output, session) {
     
-    selected_data <- shiny::reactive({
-      filter_year_data(data(), selected_year())
+    # Data tahun terpilih
+    d_tahun <- shiny::reactive(filter_year_data(data(), selected_year()))
+    
+    # Total, kontribusi, dan perubahan antar tahun per kategori (fungsi Tahap 1)
+    ringkasan <- shiny::reactive({
+      d <- d_tahun()
+      if (nrow(d) == 0) return(NULL)
+      
+      r <- ringkas_kelompok(d, "kategori")
+      p <- hitung_perubahan(data(), "kategori", selected_year())
+      r$perubahan <- p$tabel$perubahan[match(r$kategori, p$tabel$kategori)]
+      
+      list(tabel = r, catatan = p$catatan)
     })
     
-    category_summary <- shiny::reactive({
-      d <- selected_data()
+    # Dua kartu: kategori tertinggi dan kontribusi terbesar
+    output$kartu <- shiny::renderUI({
+      r <- ringkasan()
+      if (is.null(r)) return(NULL)
+      t <- r$tabel
       
-      if (nrow(d) == 0) {
-        return(tibble::tibble())
-      }
-      
-      duplicate_keys <- d |>
-        dplyr::count(
-          .data$tahun,
-          .data$kategori,
-          .data$destinasi,
-          .data$kapanewon,
-          .data$asal,
-          .data$bulan,
-          name = "n"
-        ) |>
-        dplyr::filter(.data$n > 1)
-      
-      duplicate_categories <- unique(
-        duplicate_keys$kategori
-      )
-      
-      result <- d |>
-        dplyr::group_by(.data$kategori) |>
-        dplyr::summarise(
-          total = safe_sum(.data$jumlah),
-          nilai_kosong = sum(is.na(.data$jumlah)),
-          jumlah_destinasi = dplyr::n_distinct(.data$destinasi),
-          .groups = "drop"
-        ) |>
-        dplyr::mutate(
-          duplikasi = .data$kategori %in% duplicate_categories,
-          lengkap = .data$nilai_kosong == 0 &
-            !.data$duplikasi
-        ) |>
-        dplyr::arrange(dplyr::desc(.data$total))
-      
-      all_complete <- nrow(result) == length(CATEGORY_DEFAULTS) &&
-        all(result$lengkap) &&
-        !is.na(safe_sum(result$total)) &&
-        safe_sum(result$total) > 0
-      
-      result$persentase <- if (all_complete) {
-        100 * result$total / sum(result$total)
-      } else {
-        NA_real_
-      }
-      
-      result$peringkat <- ifelse(
-        result$lengkap,
-        rank(-result$total, ties.method = "min"),
-        NA_real_
-      )
-      
-      result
-    })
-    
-    output$category_plot <- shiny::renderPlot({
-      summary <- category_summary()
-      
-      if (
-        nrow(summary) == 0 ||
-        all(is.na(summary$total))
-      ) {
-        return(
-          ggplot2::ggplot() +
-            ggplot2::labs(
-              title = "Data kategori belum tersedia"
-            ) +
-            base_plot_theme()
-        )
-      }
-      
-      plot_category_visits(summary)
-    })
-    
-    output$category_donut <- shiny::renderPlot({
-      summary <- category_summary()
-      
-      if (
-        nrow(summary) == 0 ||
-        any(is.na(summary$persentase))
-      ) {
-        return(
-          ggplot2::ggplot() +
-            ggplot2::labs(
-              title = "Komposisi belum dapat dihitung karena data belum lengkap"
-            ) +
-            base_plot_theme()
-        )
-      }
-      
-      plot_donut(
-        summary,
-        label_col = "kategori",
-        title = "Kontribusi kategori wisata"
+      shiny::div(
+        class = "kj-kartu-baris dua",
+        kartu_angka("Kategori tertinggi", t$kategori[1],
+                    paste(fmt_number(t$total[1]), "kunjungan")),
+        kartu_angka("Kontribusi terbesar", fmt_percent(t$persen[1]), t$kategori[1])
       )
     })
     
-    output$category_table <- DT::renderDT({
-      summary <- category_summary()
+    # Grafik batang (arahkan atau klik batang untuk melihat angka)
+    output$grafik <- plotly::renderPlotly({
+      r <- ringkasan()
+      if (is.null(r)) return(grafik_kosong("Data kategori belum tersedia"))
+      grafik_batang_total(r$tabel$kategori, r$tabel$total)
+    })
+    
+    # Tabel: kategori, total, kontribusi, perubahan
+    output$tabel <- shiny::renderUI({
+      r <- ringkasan()
+      if (is.null(r)) return(NULL)
+      t <- r$tabel
       
-      if (nrow(summary) == 0) {
-        return(
-          DT::datatable(
-            data.frame(
-              Pesan = "Data kategori belum tersedia."
-            ),
-            rownames = FALSE
-          )
-        )
-      }
-      
-      result <- data.frame(
-        Peringkat = summary$peringkat,
-        Kategori = summary$kategori,
-        `Jumlah tercatat` = summary$total,
-        `Destinasi unik` = summary$jumlah_destinasi,
-        `Nilai kosong` = summary$nilai_kosong,
-        `Kontribusi (%)` = summary$persentase,
-        Status = ifelse(
-          summary$lengkap,
-          "Lengkap",
-          "Perlu diperiksa"
-        ),
+      tabel_kunjungan(data.frame(
+        Kategori = t$kategori,
+        `Total kunjungan` = vapply(t$total, fmt_number, character(1)),
+        Kontribusi = vapply(t$persen, fmt_percent, character(1)),
+        Perubahan = fmt_perubahan(t$perubahan),
         check.names = FALSE
-      )
-      
-      DT::datatable(
-        result,
-        rownames = FALSE,
-        options = list(
-          pageLength = 10,
-          searching = FALSE
-        )
-      )
+      ))
     })
     
-    output$category_note <- shiny::renderText({
-      summary <- category_summary()
-      
-      if (nrow(summary) == 0) {
-        return("Tidak ada kategori pada tahun terpilih.")
-      }
-      
-      if (any(is.na(summary$persentase))) {
-        return(
-          "Jumlah yang ditampilkan merupakan penjumlahan nilai yang tersedia. Kontribusi persentase belum ditampilkan karena terdapat nilai kosong atau duplikasi."
-        )
-      }
-      
-      paste0(
-        "Kategori dengan jumlah kunjungan tertinggi: ",
-        summary$kategori[1],
-        ". Persentase dihitung terhadap total seluruh kategori yang dibandingkan."
-      )
+    # Catatan: sel kosong dan keterangan perubahan antar tahun
+    output$catatan_data <- shiny::renderText({
+      r <- ringkasan()
+      paste(c(
+        paste0("Sel kosong: ", sum(is.na(d_tahun()$jumlah)), " (tidak dihitung sebagai nol)."),
+        if (!is.null(r) && nzchar(r$catatan)) r$catatan
+      ), collapse = " ")
     })
-    
-    output$subcategory_note <- shiny::renderText({
-      "Rincian subkategori belum dapat ditampilkan karena data hasil data_loader.R saat ini hanya menyediakan kategori utama, tanpa kolom subkategori."
-    })
-    
-    output$quality_note <- shiny::renderText(
-      quality_note(selected_data())
-    )
   })
 }
-// nyoba nyoba
