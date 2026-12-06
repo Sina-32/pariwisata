@@ -229,7 +229,7 @@ quality_note <- function(data, short = FALSE) {
     q$duplicates,
     " baris duplikat pada kunci analisis, dan ",
     q$missing_area,
-    " baris tanpa Kapanewon. Nilai kosong/tanda '-' tidak dianggap nol."
+    " baris tanpa wilayah, Nilai kosong/tanda '-' tidak dianggap nol."
   )
 }
 
@@ -283,4 +283,23 @@ annual_totals <- function(data) {
   ringkasan |>
     dplyr::left_join(status_tahun, by = "tahun") |>
     dplyr::arrange(.data$tahun)
+}
+
+# Angka gaya Indonesia untuk kotak keterangan (1.234.567).
+angka_id <- function(x) {
+  ifelse(
+    is.na(x), "Tidak tersedia",
+    format(round(x), big.mark = ".", decimal.mark = ",", scientific = FALSE, trim = TRUE)
+  )
+}
+
+# Format persentase perubahan
+
+fmt_perubahan <- function(x) {
+  vapply(x, function(v) {
+    if (is.na(v)) "-" else paste0(
+      if (v > 0) "+" else "",
+      fmt_percent(v)
+    )
+  }, character(1))
 }

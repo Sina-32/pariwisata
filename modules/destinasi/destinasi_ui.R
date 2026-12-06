@@ -38,16 +38,17 @@ destinasi_ui <- function(id) {
         box-shadow: 0 2px 7px rgba(65,45,30,.035);
       }
       .dest-page .dest-section-title {
-        font-size: 16px;
-        font-weight: 700;
+        font-size: var(--sti-panel-title, 18px);
+        font-weight: 600;
         color: #49382B;
-        margin: 0 0 6px;
+        margin: 0 0 4px;
+        line-height: 1.4;
       }
       .dest-page .dest-section-desc {
-        color: #8A7869;
-        font-size: 12px;
-        margin: 0 0 14px;
-        line-height: 1.45;
+          color: #8A7869;
+          font-size: var(--sti-panel-description, 14px);
+          margin: 0 0 14px;
+          line-height: 1.5;
       }
       .dest-page .dest-filter {
         background: #F7F1EA;

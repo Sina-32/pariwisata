@@ -1,29 +1,40 @@
-
 wilayah_ui <- function(id) {
   ns <- shiny::NS(id)
   
   shiny::tagList(
-    shiny::h3("Analisis Wilayah"),
-    shiny::p(
-      "Membandingkan jumlah kunjungan wisatawan berdasarkan Kapanewon. Halaman ini menggunakan grafik dan tabel, tanpa peta."
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Kunjungan per Kapanewon"),
+
+    shiny::div(
+      class = "kj-halaman",
       
-      shiny::plotOutput(
-        ns("area_plot"),
-        height = "430px"
+      shiny::h3("Analisis Wilayah"),
+      shiny::p(class = "kj-sub", "Persebaran kunjungan dan jumlah destinasi per wilayah."),
+      
+      shiny::uiOutput(ns("kartu")),
+        
+      shiny::div(
+        class = "kj-panel",
+        shiny::h4("Total kunjungan per wilayah"),
+        shiny::p(
+          class = "kj-sub",
+          "Perbandingan jumlah kunjungan pada setiap wilayah pada tahun terpilih."
+        ),
+        plotly::plotlyOutput(ns("grafik"), height = "460px")
+      ),
+        
+      shiny::div(
+        class = "kj-panel",
+        shiny::h4("Rincian analisis wilayah"),
+        shiny::p(
+          class = "kj-sub",
+          "Rincian jumlah destinasi, kunjungan, kontribusi, peringkat, serta perubahan kunjungan jika tersedia data pembanding."
+        ),
+        shiny::uiOutput(ns("tabel"))
       ),
       
-      DT::DTOutput(ns("area_table")),
-      
-      shiny::textOutput(ns("area_note"))
-    ),
-    
-    shiny::wellPanel(
-      shiny::h4("Catatan kualitas data"),
-      shiny::textOutput(ns("quality_note"))
+      shiny::textOutput(
+        ns("catatan_data"),
+        container = function(...) shiny::p(class = "kj-catatan", ...)
+      )
     )
   )
 }
