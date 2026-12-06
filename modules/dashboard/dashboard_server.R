@@ -260,7 +260,7 @@ dashboard_server <- function(id, data, selected_year) {
         dplyr::transmute(
           Destinasi = .data$destinasi,
           Kategori = .data$kategori,
-          Kapanewon = .data$kapanewon,
+          Wilayah = .data$kapanewon,
           `Jumlah kunjungan` = vapply(
             .data$total,
             fmt_number,
