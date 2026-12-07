@@ -429,3 +429,17 @@
         overscroll-behavior-y: contain;
     }
 }
+
+@media (min-width: 900px) {
+
+    html,
+    body {
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+    }
+
+    .layout-app > .bslib-sidebar-layout {
+        margin-bottom: 0 !important;
+    }
+}

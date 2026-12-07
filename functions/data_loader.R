@@ -85,10 +85,18 @@ baca_satu_file <- function(path) {
     path,
     sheet = "Rekap",
     col_names = FALSE,
-    skip = 5,
     col_types = "text",
     .name_repair = "minimal"
   )
+  
+  # Mulai dari baris kategori "I" (WISATA ALAM). Jangan memakai skip tetap:
+  # skip = 5 sebelumnya ikut membuang baris "I" sehingga seluruh destinasi
+  # Wisata Alam hilang dari data 2024 dan 2025.
+  baris_mulai <- which(stringr::str_detect(raw[[1]], "^I\\.?$"))[1]
+  if (is.na(baris_mulai)) {
+    stop("Baris kategori 'I' (Wisata Alam) tidak ditemukan pada ", basename(path))
+  }
+  raw <- raw[baris_mulai:nrow(raw), , drop = FALSE]
   
   jumlah_kolom_dibutuhkan <- 30L
   
