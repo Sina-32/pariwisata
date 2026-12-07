@@ -40,7 +40,7 @@ peluang_ui <- function(id) {
             ns("group"),
             label = NULL,
             choices = c(
-              "Wilayah" = "kapanewon",
+              "Wilayah" = "wilayah",
               "Kategori wisata" = "kategori",
               "Destinasi" = "destinasi"
             ),

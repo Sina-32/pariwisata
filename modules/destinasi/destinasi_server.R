@@ -12,19 +12,44 @@
 #   config.R           : PAGINATION_DEFAULT
 #
 # Identitas destinasi = nama destinasi + wilayah.
-# (Nama kolom internal pada data tetap "kapanewon" mengikuti
-#  data_loader.R; yang ditampilkan ke pengguna adalah "Wilayah".)
+# Modul ini menormalkan kolom lokasi secara lokal agar dapat menerima
+# data lama (kapanewon) maupun data baru (wilayah), tanpa mengubah
+# loader/helper atau modul anggota lain.
 # ============================================================
 
 
 # ------------------------------------------------------------
-# Fungsi hitung khusus destinasi (juga dipakai peluang_server.R)
+# Adapter lokal dan fungsi hitung khusus Anggota 3
 # ------------------------------------------------------------
 
-# Kunci dan label destinasi.
-dest_key <- function(d) paste(d$destinasi, d$kapanewon, sep = "|||")
+normalisasi_data_wilayah <- function(data) {
+  if (is.null(data)) return(data)
 
-dest_label <- function(d) paste(d$destinasi, "\u2014", d$kapanewon)
+  data <- tibble::as_tibble(data)
+
+  if ("wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
+    nilai_wilayah <- as.character(data$wilayah)
+    nilai_lama <- as.character(data$kapanewon)
+    wilayah_kosong <- is.na(nilai_wilayah) | trimws(nilai_wilayah) == ""
+    nilai_wilayah[wilayah_kosong] <- nilai_lama[wilayah_kosong]
+    data$wilayah <- nilai_wilayah
+    data$kapanewon <- NULL
+  } else if (!"wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
+    names(data)[names(data) == "kapanewon"] <- "wilayah"
+  }
+
+  if (!"wilayah" %in% names(data)) {
+    stop("Kolom lokasi tidak ditemukan. Data harus memiliki kolom 'wilayah' atau 'kapanewon'.")
+  }
+
+  data$wilayah <- trimws(as.character(data$wilayah))
+  data
+}
+
+# Kunci dan label destinasi.
+dest_key <- function(d) paste(d$destinasi, d$wilayah, sep = "|||")
+
+dest_label <- function(d) paste(d$destinasi, "\u2014", d$wilayah)
 
 # Persentase perubahan; hanya dihitung jika tahun sebelumnya > 0.
 dest_growth <- function(current, previous) {
@@ -37,65 +62,119 @@ dest_growth <- function(current, previous) {
 
 # Perubahan hanya dihitung jika sel data yang tercatat pada dua
 # tahun sama (cakupan sebanding), sesuai ketentuan perhitungan.
-dest_growth_sebanding <- function(total, cakupan, total_lalu, cakupan_lalu) {
-  ok <- !is.na(cakupan) & !is.na(cakupan_lalu) & nzchar(cakupan)
+dest_growth_sebanding <- function(
+    total, cakupan, total_lalu, cakupan_lalu,
+    lengkap = TRUE, lengkap_lalu = TRUE
+) {
+  n <- length(total)
+  lengkap_ini <- rep_len(as.logical(lengkap), n)
+  lengkap_prev <- rep_len(as.logical(lengkap_lalu), n)
+  lengkap_ini[is.na(lengkap_ini)] <- FALSE
+  lengkap_prev[is.na(lengkap_prev)] <- FALSE
+
+  ok <- !is.na(cakupan) & !is.na(cakupan_lalu) & nzchar(cakupan) &
+    lengkap_ini & lengkap_prev & !is.na(total) & !is.na(total_lalu)
+  ok[is.na(ok)] <- FALSE
   ok[ok] <- cakupan[ok] == cakupan_lalu[ok]
+
   ifelse(ok, dest_growth(total, total_lalu), NA_real_)
 }
 
 # Total tahunan setiap destinasi (tahun + nama + wilayah).
 # Semua catatan dijumlahkan; sel kosong tidak dianggap nol.
 dest_annual <- function(d) {
-  
+  d <- normalisasi_data_wilayah(d)
+
   kosong <- tibble::tibble(
-    tahun = integer(), destinasi = character(), kapanewon = character(),
+    tahun = integer(), destinasi = character(), wilayah = character(),
     kategori = character(), kategori_ganda = logical(),
     total = double(), n_baris = integer(), n_kosong = integer(),
     n_harapan = integer(), cakupan = character(), lengkap = logical(),
     status = character(), key = character()
   )
-  
+
   if (is.null(d) || nrow(d) == 0) return(kosong)
-  
-  a <- d |>
-    dplyr::group_by(.data$tahun, .data$destinasi, .data$kapanewon) |>
+  if ("tahun" %in% names(d)) d <- d[!is.na(d$tahun), , drop = FALSE]
+  if (nrow(d) == 0L) return(kosong)
+
+  # Duplikasi diperiksa pada satu kombinasi destinasi-kategori-bulan-asal.
+  duplikasi <- d |>
+    dplyr::count(
+      .data$tahun, .data$destinasi, .data$wilayah,
+      .data$kategori, .data$bulan_num, .data$asal,
+      name = "n_kunci"
+    ) |>
+    dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
     dplyr::summarise(
-      # kolom hasil diberi nama lain agar tidak menimpa kolom asal
+      n_duplikasi = sum(pmax(.data$n_kunci - 1L, 0L)),
+      .groups = "drop"
+    )
+
+  a <- d |>
+    dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
+    dplyr::summarise(
       kategori_gabung = paste(
         sort(unique(as.character(.data$kategori[!is.na(.data$kategori)]))),
         collapse = " / "
       ),
       n_kategori = dplyr::n_distinct(.data$kategori[!is.na(.data$kategori)]),
-      total = safe_sum(.data$jumlah),
+      total_tercatat = safe_sum(.data$jumlah),
       n_baris = dplyr::n(),
       n_kosong = sum(is.na(.data$jumlah)),
+      n_kombinasi = dplyr::n_distinct(paste(
+        .data$kategori, .data$bulan_num, .data$asal, sep = "|||"
+      )),
+      kombinasi_valid = all(
+        !is.na(.data$kategori) &
+          !is.na(.data$bulan_num) & .data$bulan_num %in% 1:12 &
+          !is.na(.data$asal) & .data$asal %in% c("WNI", "WNA")
+      ),
       cakupan = paste(
         sort(unique(paste(
-          .data$kategori, .data$bulan_num, .data$asal
-        )[!is.na(.data$jumlah)])),
+          .data$kategori, .data$bulan_num, .data$asal, sep = "|||"
+        ))),
         collapse = ";"
       ),
       .groups = "drop"
+    ) |>
+    dplyr::left_join(
+      duplikasi,
+      by = c("tahun", "destinasi", "wilayah")
     )
-  
+
+  a$n_duplikasi[is.na(a$n_duplikasi)] <- 0L
   a$kategori <- a$kategori_gabung
   a$kategori_gabung <- NULL
   a$kategori_ganda <- a$n_kategori > 1L
   a$n_harapan <- 24L * pmax(a$n_kategori, 1L)
-  a$lengkap <- a$n_kosong == 0L & a$n_baris == a$n_harapan
+
+  a$lengkap <- a$n_kosong == 0L &
+    a$n_baris == a$n_harapan &
+    a$n_kombinasi == a$n_harapan &
+    a$n_duplikasi == 0L &
+    a$kombinasi_valid
+
+  # Total parsial tetap disimpan sebagai angka tercatat, tetapi tidak
+  # boleh dipakai untuk ranking, Top 10, atau growth.
+  a$total <- ifelse(a$n_duplikasi > 0L, NA_real_, a$total_tercatat)
   a$key <- dest_key(a)
-  
+
   a$status <- vapply(seq_len(nrow(a)), function(i) {
     z <- c(
       if (a$n_kosong[i] > 0L) paste0("Sel kosong: ", a$n_kosong[i]),
       if (a$n_baris[i] < a$n_harapan[i]) "Baris bulan kurang",
-      if (a$n_baris[i] > a$n_harapan[i]) "Baris ganda",
+      if (a$n_baris[i] > a$n_harapan[i] || a$n_duplikasi[i] > 0L) "Baris ganda",
+      if (!a$kombinasi_valid[i]) "Kombinasi bulan/asal tidak valid",
       if (a$kategori_ganda[i]) "Kategori ganda, dijumlahkan"
     )
     if (length(z) == 0L) "Lengkap" else paste(z, collapse = "; ")
   }, character(1))
-  
+
   a$n_kategori <- NULL
+  a$total_tercatat <- NULL
+  a$n_kombinasi <- NULL
+  a$n_duplikasi <- NULL
+  a$kombinasi_valid <- NULL
   dplyr::select(a, dplyr::all_of(names(kosong)))
 }
 
@@ -107,7 +186,8 @@ dest_year_table <- function(a, y) {
   
   now$previous <- prev$total[i]
   now$growth <- dest_growth_sebanding(
-    now$total, now$cakupan, prev$total[i], prev$cakupan[i]
+    now$total, now$cakupan, prev$total[i], prev$cakupan[i],
+    now$lengkap, prev$lengkap[i]
   )
   now$ada_sebelumnya <- !is.na(i)
   now
@@ -119,37 +199,52 @@ dest_history <- function(a, key) {
   h <- h[order(h$tahun), , drop = FALSE]
   j <- match(h$tahun - 1L, h$tahun)
   h$growth <- dest_growth_sebanding(
-    h$total, h$cakupan, h$total[j], h$cakupan[j]
+    h$total, h$cakupan, h$total[j], h$cakupan[j],
+    h$lengkap, h$lengkap[j]
   )
   h
 }
 
 # Data bulanan satu destinasi pada satu tahun: WNI, WNA, dan total.
 dest_monthly <- function(raw) {
-  
+  raw <- normalisasi_data_wilayah(raw)
+  kategori_raw <- as.character(raw$kategori)
+  kategori_valid <- length(kategori_raw) > 0L &&
+    all(!is.na(kategori_raw) & trimws(kategori_raw) != "")
+  struktur_valid <- nrow(raw) > 0L && isTRUE(all(
+    !is.na(raw$bulan_num) & raw$bulan_num %in% 1:12 &
+      !is.na(raw$asal) & raw$asal %in% c("WNI", "WNA")
+  ))
+  kategori_diharapkan <- unique(stats::na.omit(kategori_raw))
+
   ambil <- function(asal) {
     vapply(1:12, function(b) {
-      safe_sum(raw$jumlah[raw$bulan_num == b & raw$asal == asal])
+      x <- raw[raw$bulan_num == b & raw$asal == asal, , drop = FALSE]
+      if (!kategori_valid || !struktur_valid || length(kategori_diharapkan) == 0L ||
+          nrow(x) != length(kategori_diharapkan) ||
+          anyNA(x$jumlah) ||
+          anyDuplicated(as.character(x$kategori)) ||
+          !setequal(as.character(x$kategori), kategori_diharapkan)) {
+        return(NA_real_)
+      }
+      safe_sum(x$jumlah)
     }, numeric(1))
   }
-  
+
   wni <- ambil("WNI")
   wna <- ambil("WNA")
-  
+  total <- ifelse(!is.na(wni) & !is.na(wna), wni + wna, NA_real_)
+
   tibble::tibble(
     bulan_num = 1:12,
     bulan = factor(MONTHS_ID, levels = MONTHS_ID),
     wni = wni,
     wna = wna,
-    total = ifelse(
-      is.na(wni) & is.na(wna),
-      NA_real_,
-      ifelse(is.na(wni), 0, wni) + ifelse(is.na(wna), 0, wna)
-    ),
+    total = total,
     status = ifelse(
       !is.na(wni) & !is.na(wna), "Lengkap",
       ifelse(!is.na(wni), "WNA kosong",
-             ifelse(!is.na(wna), "WNI kosong", "Kosong"))
+             ifelse(!is.na(wna), "WNI kosong", "Tidak lengkap"))
     )
   )
 }
@@ -234,12 +329,16 @@ tabel_pilih <- function(df, int = character(), pct = character(),
 destinasi_server <- function(id, data, selected_year) {
   shiny::moduleServer(id, function(input, output, session) {
     
+    # Normalisasi lokal: modul Anggota 3 memakai kolom standar "wilayah".
+    # Data dari loader lama yang masih bernama "kapanewon" tetap diterima.
+    data_wilayah <- shiny::reactive(normalisasi_data_wilayah(data()))
+
     # Total tahunan semua destinasi (seluruh tahun)
-    annual <- shiny::reactive(dest_annual(data()))
-    
+    annual <- shiny::reactive(dest_annual(data_wilayah()))
+
     # Data mentah tahun terpilih
     selected_data <- shiny::reactive(
-      filter_year_data(data(), selected_year())
+      filter_year_data(data_wilayah(), selected_year())
     )
     
     tahun_ok <- shiny::reactive({
@@ -264,7 +363,7 @@ destinasi_server <- function(id, data, selected_year) {
       
       for (pair in list(
         c("category_filter", "kategori"),
-        c("area_filter", "kapanewon")
+        c("area_filter", "wilayah")
       )) {
         pilihan <- c(
           "Semua",
@@ -297,12 +396,16 @@ destinasi_server <- function(id, data, selected_year) {
       }
       
       if (length(input$area_filter) && input$area_filter != "Semua") {
-        d <- d[d$kapanewon == input$area_filter, , drop = FALSE]
+        d <- d[d$wilayah == input$area_filter, , drop = FALSE]
       }
       
-      d$rank <- dplyr::min_rank(dplyr::desc(d$total))
+      d$rank <- NA_integer_
+      idx_lengkap <- which(d$lengkap & !is.na(d$total))
+      if (length(idx_lengkap) > 0L) {
+        d$rank[idx_lengkap] <- dplyr::min_rank(dplyr::desc(d$total[idx_lengkap]))
+      }
       d$label <- dest_label(d)
-      d[order(is.na(d$rank), d$rank, d$destinasi, d$kapanewon), , drop = FALSE]
+      d[order(is.na(d$rank), d$rank, d$destinasi, d$wilayah), , drop = FALSE]
     })
     
     shiny::observeEvent(summary_tbl(), {
@@ -334,16 +437,24 @@ destinasi_server <- function(id, data, selected_year) {
     output$kartu <- shiny::renderUI({
       d <- summary_tbl()
       if (nrow(d) == 0L) return(NULL)
-      
-      tercatat <- d[!is.na(d$total), , drop = FALSE]
-      if (nrow(tercatat) == 0L) return(NULL)
-      
-      tinggi <- tercatat[which.max(tercatat$total), , drop = FALSE]
-      
-      # Terendah hanya dari destinasi berdata lengkap, karena total
-      # destinasi yang sel datanya kosong bisa lebih rendah dari aslinya.
-      lengkap <- tercatat[tercatat$lengkap, , drop = FALSE]
-      
+
+      lengkap <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
+      total_lengkap <- if (nrow(lengkap) > 0L) safe_sum(lengkap$total) else NA_real_
+
+      kartu_tinggi <- if (nrow(lengkap) == 0L) {
+        kartu_angka(
+          "Kunjungan tertinggi", "Tidak tersedia",
+          "Belum ada destinasi dengan data lengkap", ikon = "arrow-up"
+        )
+      } else {
+        tinggi <- lengkap[which.max(lengkap$total), , drop = FALSE]
+        kartu_angka(
+          "Kunjungan tertinggi", tinggi$destinasi[1],
+          paste(fmt_number(tinggi$total[1]), "kunjungan"), ikon = "arrow-up"
+        )
+      }
+
+      # Nilai terendah hanya dibandingkan pada destinasi dengan cakupan lengkap.
       kartu_rendah <- if (nrow(lengkap) == 0L) {
         kartu_angka(
           "Kunjungan terendah", "Tidak tersedia",
@@ -351,63 +462,44 @@ destinasi_server <- function(id, data, selected_year) {
         )
       } else {
         rendah <- lengkap[lengkap$total == min(lengkap$total), , drop = FALSE]
-        
         if (nrow(rendah) == 1L) {
           kartu_angka(
             "Kunjungan terendah", rendah$destinasi[1],
-            paste(fmt_number(rendah$total[1]), "kunjungan"),
-            ikon = "arrow-down"
+            paste(fmt_number(rendah$total[1]), "kunjungan"), ikon = "arrow-down"
           )
         } else {
           kartu_angka(
-            "Kunjungan terendah",
-            paste(nrow(rendah), "destinasi"),
+            "Kunjungan terendah", paste(nrow(rendah), "destinasi"),
             paste0(
               fmt_number(rendah$total[1]), " kunjungan: ",
               paste(short_labels(rendah$destinasi), collapse = ", ")
-            ),
-            ikon = "arrow-down"
+            ), ikon = "arrow-down"
           )
         }
       }
-      
+
       shiny::div(
         class = "kj-kartu-baris",
-        
         kartu_angka(
-          "Destinasi tercatat",
-          fmt_number(nrow(d)),
-          paste(sum(d$lengkap), "dengan data lengkap"),
-          ikon = "map-marker-alt"
+          "Destinasi tercatat", fmt_number(nrow(d)),
+          paste(sum(d$lengkap), "dengan data lengkap"), ikon = "map-marker-alt"
         ),
-        
         kartu_angka(
-          "Total kunjungan",
-          fmt_number(sum(tercatat$total)),
-          "Jumlah seluruh destinasi pada filter aktif",
-          ikon = "users"
+          "Total kunjungan (data lengkap)", fmt_number(total_lengkap),
+          "Hanya destinasi dengan data lengkap pada filter aktif", ikon = "users"
         ),
-        
-        kartu_angka(
-          "Kunjungan tertinggi",
-          tinggi$destinasi[1],
-          paste(fmt_number(tinggi$total[1]), "kunjungan"),
-          ikon = "arrow-up"
-        ),
-        
+        kartu_tinggi,
         kartu_rendah
       )
     })
-    
-    
-    # ----------------------------------------------------------
+
     # Grafik Top 10
     # ----------------------------------------------------------
     
     output$top_plot <- plotly::renderPlotly({
       d <- summary_tbl()
-      d <- d[!is.na(d$total), , drop = FALSE]
-      
+      d <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
+
       if (nrow(d) == 0L) {
         return(grafik_kosong("Data destinasi belum tersedia"))
       }
@@ -442,8 +534,8 @@ destinasi_server <- function(id, data, selected_year) {
         Peringkat = d$rank,
         Destinasi = d$destinasi,
         Kategori = d$kategori,
-        Wilayah = d$kapanewon,
-        `Total kunjungan` = d$total,
+        Wilayah = d$wilayah,
+        `Jumlah tercatat` = d$total,
         `Perubahan (%)` = d$growth,
         Status = d$status,
         check.names = FALSE
@@ -454,7 +546,7 @@ destinasi_server <- function(id, data, selected_year) {
       
       tabel_pilih(
         t,
-        int = c("Peringkat", "Total kunjungan"),
+        int = c("Peringkat", "Jumlah tercatat"),
         pct = "Perubahan (%)",
         options = list(
           pageLength = 10,
@@ -539,8 +631,10 @@ destinasi_server <- function(id, data, selected_year) {
         style = "margin-top: 8px;",
         
         kartu_angka(
-          "Total kunjungan", fmt_number(s$total[1]),
-          paste("Tahun", s$tahun[1]), ikon = "users"
+          "Total kunjungan",
+          if (isTRUE(s$lengkap[1])) fmt_number(s$total[1]) else "Tidak tersedia",
+          if (isTRUE(s$lengkap[1])) paste("Tahun", s$tahun[1]) else paste("Data belum lengkap:", s$status[1]),
+          ikon = "users"
         ),
         
         kartu_angka(
@@ -576,9 +670,9 @@ destinasi_server <- function(id, data, selected_year) {
       if (nrow(s) == 0L) return("")
       
       paste0(
-        "Total bulanan adalah jumlah kunjungan WNI dan WNA yang tercatat pada bulan tersebut. ",
-        "Sel kosong tidak dianggap nol. ",
-        "Perubahan tahunan hanya dihitung jika sel data yang tercatat sama pada kedua tahun."
+        "Total bulanan adalah penjumlahan WNI dan WNA pada bulan yang keduanya lengkap. ",
+        "Statistik bulanan menggunakan bulan dengan total lengkap. Sel kosong tidak dianggap nol. ",
+        "Perubahan tahunan hanya dihitung jika kedua tahun lengkap dan cakupan datanya sama."
       )
     })
     
@@ -628,8 +722,8 @@ destinasi_server <- function(id, data, selected_year) {
       wna <- sum(m$wna, na.rm = TRUE)
       semua <- wni + wna
       
-      if (all(is.na(c(m$wni, m$wna))) || semua <= 0) {
-        return("Komposisi WNI dan WNA tidak tersedia.")
+      if (anyNA(m$wni) || anyNA(m$wna) || semua <= 0) {
+        return("Komposisi WNI dan WNA tidak dapat diringkas karena ada bulan yang belum lengkap.")
       }
       
       paste0(
@@ -641,10 +735,11 @@ destinasi_server <- function(id, data, selected_year) {
     output$annual_plot <- plotly::renderPlotly({
       h <- history()
       
-      if (sum(!is.na(h$total)) < 2L) {
-        return(grafik_kosong("Baru tersedia satu tahun data untuk destinasi ini"))
+      h <- h[h$lengkap & !is.na(h$total), , drop = FALSE]
+      if (nrow(h) < 2L) {
+        return(grafik_kosong("Belum tersedia dua tahun dengan data destinasi lengkap"))
       }
-      
+
       grafik_batang_tahunan(h[, c("tahun", "total")], selected_year())
     })
     
@@ -655,7 +750,7 @@ destinasi_server <- function(id, data, selected_year) {
       tabel_kunjungan(data.frame(
         Tahun = h$tahun,
         Kategori = h$kategori,
-        `Total kunjungan` = vapply(h$total, fmt_number, character(1)),
+        `Jumlah tercatat` = vapply(h$total, fmt_number, character(1)),
         Perubahan = fmt_perubahan(h$growth),
         Status = h$status,
         check.names = FALSE
@@ -676,8 +771,8 @@ destinasi_server <- function(id, data, selected_year) {
         fmt_number(sum(!d$lengkap)), " di antaranya memiliki sel kosong atau baris tidak lengkap. ",
         "Sel kosong pada tahun terpilih: ", fmt_number(sum(is.na(raw$jumlah))),
         " (tidak dihitung sebagai nol). ",
-        "Peringkat memakai total dari sel yang tercatat, sehingga destinasi dengan data tidak lengkap ",
-        "bisa memiliki total lebih rendah dari sebenarnya."
+        "Peringkat dan Top 10 hanya memakai destinasi dengan data lengkap. ",
+        "Jumlah tercatat pada tabel destinasi yang belum lengkap tidak digunakan sebagai total final."
       )
     })
   })
