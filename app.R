@@ -1,4 +1,3 @@
-
 # ============================================================
 # ANALISIS PARIWISATA
 # Aplikasi Analisis Statistik Pariwisata
@@ -41,6 +40,29 @@ menu_item <- function(label, kode, ikon) {
   )
 }
 
+# Satu baris pesan file gagal: nama file ditebalkan, alasan di kurung.
+baris_gagal <- function(x) {
+  
+  cocok <- regmatches(
+    x,
+    regexec(
+      "^(.+?\\.(?:xlsx|xls|csv)):\\s*(.*)$",
+      x,
+      ignore.case = TRUE,
+      perl = TRUE
+    )
+  )[[1]]
+  
+  if (length(cocok) == 3) {
+    shiny::div(
+      shiny::tags$code(cocok[2]),
+      paste0(" (", cocok[3], ")")
+    )
+  } else {
+    shiny::div(x)
+  }
+}
+
 ui <- shiny::fluidPage(
   
   theme = app_theme,
@@ -70,6 +92,17 @@ ui <- shiny::fluidPage(
       href = "css/kunjungan.css"
     ),
     
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/dashboard.css"
+    ),
+    
+    shiny::tags$script(
+      src = "js/upload.js",
+      defer = NA
+    ),
+    
     shiny::tags$title(APP_TITLE)
   ),
   
@@ -84,7 +117,6 @@ ui <- shiny::fluidPage(
       # ======================================================
       # SIDEBAR
       # ======================================================
-      
       
       sidebar = bslib::sidebar(
         
@@ -204,45 +236,13 @@ ui <- shiny::fluidPage(
           
           
           # --------------------------------------------------
-          # UPLOAD DATA DAN FILTER TAHUN
+          # FILTER TAHUN (berlaku untuk semua halaman)
           # --------------------------------------------------
           
           shiny::div(
             
             class = "global-toolbar",
             
-            # Upload hanya tampil pada Dashboard
-            shiny::conditionalPanel(
-              
-              condition = paste(
-                "input.main_navigation === 'dashboard'",
-                "|| !input.main_navigation"
-              ),
-              
-              shiny::div(
-                
-                class = "upload-filter",
-                
-                shiny::fileInput(
-                  "file_data",
-                  
-                  "Data kunjungan (.xlsx)",
-                  
-                  multiple = TRUE,
-                  
-                  accept = c(".xlsx", ".xls"),
-                  
-                  buttonLabel = "Pilih file",
-                  
-                  placeholder = "Belum ada file",
-                  
-                  width = "300px"
-                )
-              )
-            ),
-            
-            
-            # Filter tahun berlaku untuk semua halaman
             shiny::div(
               
               class = "year-filter",
@@ -259,32 +259,12 @@ ui <- shiny::fluidPage(
                 
                 width = "180px"
               )
-            ),
-            
-            
-            # Keterangan upload hanya pada Dashboard
-            shiny::conditionalPanel(
-              
-              condition = paste(
-                "input.main_navigation === 'dashboard'",
-                "|| !input.main_navigation"
-              ),
-              
-              shiny::div(
-                
-                class = "toolbar-caption",
-                
-                paste(
-                  "Unggah satu file Excel untuk setiap tahun.",
-                  "Pilihan tahun digunakan bersama",
-                  "pada seluruh halaman analisis."
-                )
-              )
             )
           ),
           
+          
           # --------------------------------------------------
-          # STATUS DATA
+          # KARTU UNGGAH FILE (hanya pada Dashboard)
           # --------------------------------------------------
           
           shiny::conditionalPanel(
@@ -294,46 +274,78 @@ ui <- shiny::fluidPage(
               "|| !input.main_navigation"
             ),
             
-            shiny::uiOutput("data_status")
+            shiny::div(
+              
+              class = "dash-upload-card",
+              
+              # Kolom unggah asli milik Shiny (disembunyikan oleh CSS)
+              shiny::div(
+                class = "dash-upload-asli",
+                shiny::fileInput(
+                  "file_data",
+                  label = NULL,
+                  multiple = TRUE,
+                  accept = c(".xlsx", ".xls", ".csv")
+                )
+              ),
+              
+              shiny::div(
+                
+                class = "dash-upload-grid",
+                
+                # Area klik dan seret-lepas
+                shiny::tags$label(
+                  class = "dash-upload-zone",
+                  `for` = "file_data",
+                  
+                  shiny::span(
+                    class = "dash-upload-ikon",
+                    shiny::icon("cloud-arrow-up")
+                  ),
+                  
+                  shiny::span(
+                    class = "dash-upload-judul",
+                    "Tambah file"
+                  ),
+                  
+                  shiny::span(
+                    class = "dash-upload-teks",
+                    "Pilih atau seret file Excel atau CSV ke sini"
+                  )
+                ),
+                
+                # Daftar file yang sudah dimuat
+                shiny::uiOutput("panel_berkas")
+              ),
+              
+              # Pesan jika ada file yang gagal dimuat
+              shiny::uiOutput("banner_gagal")
+            )
           ),
           
+          
           # --------------------------------------------------
-          # TAMPILAN SEBELUM ADA DATA
+          # HALAMAN LAIN SEBELUM ADA DATA
           # --------------------------------------------------
           
           shiny::conditionalPanel(
             
-            condition = "!output.data_ready",
+            condition = paste(
+              "!output.data_ready",
+              "&& input.main_navigation",
+              "&& input.main_navigation !== 'dashboard'"
+            ),
             
             shiny::div(
               
               class = "empty-state",
               
-              shiny::h3(
-                "Unggah data untuk memulai"
-              ),
+              shiny::h3("Data belum tersedia"),
               
               shiny::p(
                 paste(
-                  "Pilih file Excel kunjungan wisatawan",
-                  "melalui Dashboard.",
-                  "Beberapa file bisa dipilih sekaligus",
-                  "untuk membandingkan beberapa tahun."
-                )
-              ),
-              
-              shiny::tags$ul(
-                
-                shiny::tags$li(
-                  'Format file: Excel (.xlsx atau .xls) dengan sheet bernama "Rekap".'
-                ),
-                
-                shiny::tags$li(
-                  "Nama file harus memuat tahun, misalnya Kunjungan_2025.xlsx."
-                ),
-                
-                shiny::tags$li(
-                  "Satu file untuk setiap tahun."
+                  "Unggah file Excel atau CSV melalui menu Dashboard",
+                  "terlebih dahulu untuk melihat analisis pada halaman ini."
                 )
               )
             )
@@ -479,6 +491,10 @@ server <- function(input, output, session) {
   app_info <- shiny::reactiveVal(NULL)
   upload_error <- shiny::reactiveVal(NULL)
   
+  # Daftar file yang sedang aktif. Setiap elemen:
+  # list(nama = , tahun = , sumber = )
+  daftar_berkas <- shiny::reactiveVal(list())
+  
   
   # ----------------------------------------------------------
   # PROSES UNGGAH FILE
@@ -491,11 +507,12 @@ server <- function(input, output, session) {
     hasil <- tryCatch(
       
       shiny::withProgress(
-        message = "Membaca file Excel...",
+        message = "Membaca file...",
         value = 0.5,
         baca_unggahan(
           berkas$datapath,
-          berkas$name
+          berkas$name,
+          data_lama = app_data()
         )
       ),
       
@@ -509,6 +526,9 @@ server <- function(input, output, session) {
         NULL
       }
     )
+    
+    # Kosongkan pilihan file agar file yang sama bisa dipilih lagi
+    session$sendCustomMessage("reset_unggah", "file_data")
     
     # Jika gagal, data sebelumnya tetap digunakan
     if (is.null(hasil)) {
@@ -526,9 +546,18 @@ server <- function(input, output, session) {
     app_data(hasil$data)
     
     app_info(list(
-      files = hasil$dimuat,
       peringatan = hasil$peringatan
     ))
+    
+    # Tahun yang digantikan file baru dikeluarkan dari file lama
+    lama <- lapply(daftar_berkas(), function(b) {
+      b$tahun <- setdiff(b$tahun, hasil$diganti)
+      b
+    })
+    
+    lama <- Filter(function(b) length(b$tahun) > 0, lama)
+    
+    daftar_berkas(c(lama, hasil$rincian))
     
     tahun <- sort(unique(hasil$data$tahun))
     
@@ -589,94 +618,228 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
-  # DATA STATUS INFORMATION
+  # HAPUS FILE
   # ----------------------------------------------------------
   
-  output$data_status <- shiny::renderUI({
+  shiny::observeEvent(input$hapus_berkas, {
     
-    pesan_error <- NULL
-    pesan_sukses <- NULL
+    nama <- input$hapus_berkas
+    berkas <- daftar_berkas()
     
-    if (!is.null(upload_error())) {
-      
-      pesan_error <- shiny::div(
-        
-        class = "notice notice-danger",
-        
-        shiny::strong(
-          
-          if (is.null(app_data())) {
-            "File belum dapat dimuat."
-          } else {
-            "Sebagian file tidak dapat dimuat."
-          }
-        ),
-        
-        shiny::tags$ul(
-          lapply(
-            upload_error(),
-            shiny::tags$li
-          )
-        )
-      )
+    posisi <- which(vapply(
+      berkas,
+      function(b) identical(b$nama, nama),
+      logical(1)
+    ))
+    
+    if (length(posisi) == 0) {
+      return()
     }
+    
+    dihapus <- berkas[[posisi[1]]]
+    daftar_berkas(berkas[-posisi[1]])
     
     d <- app_data()
     
     if (!is.null(d)) {
+      d <- d[!d$tahun %in% dihapus$tahun, , drop = FALSE]
+    }
+    
+    # Tidak ada data tersisa: kembali ke keadaan awal
+    if (is.null(d) || nrow(d) == 0) {
       
-      q <- quality_summary(d)
-      info <- app_info()
+      app_data(NULL)
+      app_info(NULL)
+      upload_error(NULL)
       
-      pesan_sukses <- shiny::div(
+      shiny::updateSelectInput(
+        session,
+        "tahun_global",
+        choices = "Tidak tersedia",
+        selected = "Tidak tersedia"
+      )
+      
+      return()
+    }
+    
+    app_data(d)
+    
+    tahun <- sort(unique(d$tahun))
+    
+    pilihan <- selected_year()
+    
+    if (is.na(pilihan) || !pilihan %in% tahun) {
+      pilihan <- max(tahun)
+    }
+    
+    shiny::updateSelectInput(
+      session,
+      "tahun_global",
+      choices = as.character(tahun),
+      selected = as.character(pilihan)
+    )
+  }, ignoreInit = TRUE)
+  
+  
+  # ----------------------------------------------------------
+  # DAFTAR FILE YANG DIUNGGAH
+  # ----------------------------------------------------------
+  
+  output$panel_berkas <- shiny::renderUI({
+    
+    d <- app_data()
+    berkas <- daftar_berkas()
+    
+    if (is.null(d) || length(berkas) == 0) {
+      return(NULL)
+    }
+    
+    tahun <- sort(unique(d$tahun))
+    
+    rentang <- if (length(tahun) == 1) {
+      as.character(tahun)
+    } else {
+      paste0(min(tahun), "\u2013", max(tahun))
+    }
+    
+    catatan <- app_info()$peringatan
+    
+    shiny::div(
+      
+      class = "dash-file-panel",
+      
+      shiny::div(
+        class = "dash-file-head",
         
-        class = "notice notice-success",
-        
-        shiny::p(
-          paste0(
-            "Data berhasil dimuat: ",
-            fmt_number(length(unique(d$tahun))),
-            " tahun, ",
-            fmt_number(q$rows),
-            " baris pengamatan bulanan."
+        shiny::div(
+          shiny::div(
+            class = "dash-file-judul",
+            "File yang diunggah"
+          ),
+          shiny::div(
+            class = "dash-file-sub",
+            paste0(
+              length(berkas), " file \u00b7 tahun ", rentang,
+              " \u00b7 ", fmt_number(nrow(d)),
+              " baris pengamatan bulanan"
+            )
           )
         ),
         
-        shiny::p(
-          class = "notice-detail",
-          paste(
-            "File:",
-            paste(info$files, collapse = ", ")
-          )
-        ),
+        shiny::span(
+          class = "dash-pill",
+          paste(length(tahun), "tahun aktif")
+        )
+      ),
+      
+      shiny::div(
+        class = "dash-file-list",
         
-        if (length(info$peringatan) > 0) {
+        lapply(berkas, function(b) {
           
-          shiny::tags$details(
+          shiny::div(
+            class = "dash-file-item",
             
-            shiny::tags$summary(
-              paste0(
-                length(info$peringatan),
-                " catatan saat membaca file"
+            shiny::span(
+              class = "dash-file-ikon",
+              shiny::icon("file-excel")
+            ),
+            
+            shiny::div(
+              class = "dash-file-info",
+              shiny::div(class = "dash-file-nama", b$nama),
+              shiny::div(
+                class = "dash-file-ket",
+                paste0("Berhasil dimuat \u00b7 ", b$sumber)
               )
             ),
             
-            shiny::tags$ul(
-              lapply(
-                info$peringatan,
-                shiny::tags$li
-              )
+            shiny::tags$button(
+              type = "button",
+              class = "dash-file-hapus",
+              title = "Hapus file",
+              `aria-label` = paste("Hapus", b$nama),
+              `data-nama` = b$nama,
+              shiny::icon("trash-can")
             )
           )
-        }
+        })
+      ),
+      
+      shiny::div(
+        class = "dash-file-foot",
+        
+        if (length(catatan) > 0) {
+          shiny::tags$details(
+            shiny::tags$summary(
+              paste0(length(catatan), " catatan saat membaca file")
+            ),
+            shiny::tags$ul(
+              lapply(catatan, shiny::tags$li)
+            )
+          )
+        } else {
+          shiny::span()
+        },
+        
+        shiny::downloadButton(
+          "unduh_data",
+          "Unduh data bersih (CSV)",
+          class = "btn-sm dash-unduh"
+        )
       )
-    }
-    
-    shiny::tagList(
-      pesan_error,
-      pesan_sukses
     )
   })
+  
+  
+  # ----------------------------------------------------------
+  # PESAN FILE GAGAL DIMUAT
+  # ----------------------------------------------------------
+  
+  output$banner_gagal <- shiny::renderUI({
+    
+    pesan <- upload_error()
+    
+    if (is.null(pesan) || length(pesan) == 0) {
+      return(NULL)
+    }
+    
+    judul <- if (is.null(app_data())) {
+      "File belum dapat dimuat:"
+    } else {
+      "Sebagian file tidak dapat dimuat:"
+    }
+    
+    shiny::div(
+      class = "dash-banner-gagal",
+      
+      shiny::span(
+        class = "dash-banner-ikon",
+        shiny::icon("triangle-exclamation")
+      ),
+      
+      shiny::div(
+        shiny::strong(judul),
+        lapply(pesan, baris_gagal)
+      )
+    )
+  })
+  
+  
+  # ----------------------------------------------------------
+  # UNDUH DATA BERSIH
+  # ----------------------------------------------------------
+  
+  output$unduh_data <- shiny::downloadHandler(
+    
+    filename = function() {
+      paste0("data_pariwisata_bersih_", format(Sys.Date(), "%Y%m%d"), ".csv")
+    },
+    
+    content = function(file) {
+      readr::write_csv(app_data(), file, na = "")
+    }
+  )
   
   
   # ----------------------------------------------------------
@@ -718,6 +881,7 @@ server <- function(input, output, session) {
     data_shared,
     selected_year
   )
+  
   peluang_server(
     "peluang",
     data_shared,
