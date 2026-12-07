@@ -439,6 +439,70 @@ dashboard_server <- function(id, data, selected_year) {
     width = "100%"
     )
     
+    # ----------------------------------------------------------
+    # TABEL DATA YANG DIUNGGAH
+    # (tempel tepat SEBELUM blok "INFORMASI PERIODE DAN KUALITAS DATA")
+    # ----------------------------------------------------------
+    
+    output$panel_data <- shiny::renderUI({
+      
+      if (!ada_data()) {
+        return(panel_kosong(
+          "table-list",
+          "Belum ada data yang diunggah",
+          "Tabel akan muncul setelah file Excel atau CSV dimuat.",
+          polos = TRUE
+        ))
+      }
+      
+      shiny::div(
+        class = "dash-panel dash-panel-tabel",
+        DT::DTOutput(ns("tabel_data"))
+      )
+    })
+    
+    output$tabel_data <- DT::renderDT({
+      
+      tabel <- data() |>
+        dplyr::arrange(
+          .data$tahun, .data$bulan_num, .data$destinasi, .data$asal
+        ) |>
+        dplyr::transmute(
+          Tahun = .data$tahun,
+          Bulan = unname(MONTH_LABELS[as.character(.data$bulan)]),
+          Destinasi = .data$destinasi,
+          Wilayah = dplyr::coalesce(.data$kapanewon, "Tidak tercatat"),
+          Kategori = .data$kategori,
+          Asal = .data$asal,
+          `Jumlah kunjungan` = .data$jumlah,
+          Catatan = dplyr::case_when(
+            .data$status_nilai == "kosong" ~ "Kosong",
+            .data$status_nilai == "tanda_minus" ~ "Tanda minus",
+            .data$status_nilai == "tidak_valid" ~ "Tidak valid",
+            TRUE ~ ""
+          )
+        )
+      
+      tabel_interaktif(
+        tabel,
+        options = list(
+          searching = TRUE,
+          ordering = TRUE,
+          language = list(
+            search = "Cari:",
+            info = "Menampilkan _START_ sampai _END_ dari _TOTAL_ baris",
+            infoEmpty = "Tidak ada data",
+            zeroRecords = "Tidak ada baris yang cocok"
+          )
+        )
+      ) |>
+        DT::formatRound(
+          "Jumlah kunjungan",
+          digits = 0,
+          mark = ".",
+          dec.mark = ","
+        )
+    })
     
     # ----------------------------------------------------------
     # INFORMASI PERIODE DAN KUALITAS DATA

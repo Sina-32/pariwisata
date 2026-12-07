@@ -61,6 +61,31 @@ dashboard_ui <- function(id) {
       )
     ),
     
+    # TAMBAHAN 1: 5 destinasi unggulan (isinya sudah dibuat di dashboard_server.R)
+    shiny::div(
+      class = "dash-section",
+      shiny::h4("5 Destinasi Unggulan"),
+      shiny::p(
+        class = "dash-panel-desc",
+        "Destinasi dengan jumlah kunjungan tertinggi berdasarkan data lengkap."
+      )
+    ),
+    shiny::uiOutput(ns("panel_tabel")),
+    
+    # TAMBAHAN 2: tabel data yang diunggah (sesuai rancangan fitur)
+    shiny::div(
+      class = "dash-section",
+      shiny::h4("Data yang Diunggah"),
+      shiny::p(
+        class = "dash-panel-desc",
+        paste(
+          "Data setelah pembersihan dan penyesuaian format,",
+          "yang dipakai oleh seluruh menu."
+        )
+      )
+    ),
+    shiny::uiOutput(ns("panel_data")),
+    
     # Informasi sumber data dan kualitas
     shiny::div(
       class = "dash-grid sama dash-info",

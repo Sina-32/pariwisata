@@ -237,3 +237,14 @@
   font-size: 12px;
   color: var(--sti-description);
 }
+
+/* 6. Tabel data yang diunggah dan 5 destinasi unggulan */
+
+.dash-panel-tabel {
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+
+.dash-section + .shiny-html-output .dash-panel {
+  margin-bottom: 16px;
+}
