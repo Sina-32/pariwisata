@@ -528,6 +528,25 @@ gabung_data <- function(data_lama, data_baru) {
     dplyr::arrange(tahun, kategori, destinasi, bulan_num, asal)
 }
 
+# Keterangan sumber untuk daftar file di Dashboard:
+# CSV, atau nama sheet Excel yang dipakai.
+deskripsi_sumber <- function(path, nama) {
+  if (tolower(tools::file_ext(nama)) == "csv") {
+    return("CSV")
+  }
+  
+  sheet <- tryCatch(
+    readxl::excel_sheets(path),
+    error = function(e) character()
+  )
+  
+  if (length(sheet) == 0) {
+    return("Excel")
+  }
+  
+  paste0('Sheet "', if ("Rekap" %in% sheet) "Rekap" else sheet[1], '"')
+}
+
 # ------------------------------------------------------------
 # 6. FUNGSI UTAMA (dipanggil dari app.R)
 # ------------------------------------------------------------
@@ -560,6 +579,7 @@ baca_unggahan <- function(paths, names, data_lama = NULL) {
   hasil <- list()
   dimuat <- character()
   tahun_dipakai <- integer()
+  rincian <- list()
   
   for (i in seq_along(paths)) {
     nama <- names[i]
@@ -608,6 +628,11 @@ baca_unggahan <- function(paths, names, data_lama = NULL) {
       hasil[[length(hasil) + 1]] <- data_file
       tahun_dipakai <- c(tahun_dipakai, unique(data_file$tahun))
       dimuat <- c(dimuat, nama)
+      rincian[[length(rincian) + 1]] <- list(
+        nama = nama,
+        tahun = sort(unique(data_file$tahun)),
+        sumber = deskripsi_sumber(tujuan, nama)
+      )
       NULL
       
     }, error = function(e) conditionMessage(e))
@@ -648,6 +673,7 @@ baca_unggahan <- function(paths, names, data_lama = NULL) {
     data = gabung_data(data_lama, data_baru),
     peringatan = unique(peringatan),
     dimuat = dimuat,
+    rincian = rincian,
     gagal = if (length(gagal)) paste0(names(gagal), ": ", gagal) else character(),
     diganti = diganti
   )

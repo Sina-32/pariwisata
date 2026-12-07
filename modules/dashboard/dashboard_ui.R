@@ -1,125 +1,81 @@
-
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
   
+  # Kartu indikator: judul, ikon, dan isi (diisi oleh server)
+  kartu_kpi <- function(judul, ikon, keluaran) {
+    shiny::div(
+      class = "dash-kpi",
+      shiny::div(
+        class = "dash-kpi-head",
+        shiny::span(class = "dash-kpi-title", judul),
+        shiny::span(class = "dash-kpi-ikon", shiny::icon(ikon))
+      ),
+      shiny::uiOutput(ns(keluaran))
+    )
+  }
+  
   shiny::tagList(
     
-    # Judul dashboard
+    # Judul halaman
     shiny::div(
-      class = "dashboard-heading",
+      class = "dash-heading",
       shiny::h3("Ringkasan Pariwisata"),
-      shiny::p(
-        "Gambaran umum statistik kunjungan wisatawan."
-      )
+      shiny::textOutput(ns("subjudul"), container = shiny::p)
     ),
-    
-    # Insight utama
-    shiny::uiOutput(ns("insight")),
     
     # Kartu indikator
-    shiny::fluidRow(
-      shiny::column(
-        3,
-        shiny::div(
-          class = "dashboard-kpi kpi-blue",
-          shiny::div(class = "kpi-label", "Total Kunjungan"),
-          shiny::uiOutput(ns("total_visits"))
-        )
-      ),
-      shiny::column(
-        3,
-        shiny::div(
-          class = "dashboard-kpi kpi-green",
-          shiny::div(class = "kpi-label", "Destinasi Lengkap"),
-          shiny::uiOutput(ns("destination_count"))
-        )
-      ),
-      shiny::column(
-        3,
-        shiny::div(
-          class = "dashboard-kpi kpi-purple",
-          shiny::div(class = "kpi-label", "Rata-rata Bulanan"),
-          shiny::uiOutput(ns("monthly_average"))
-        )
-      ),
-      shiny::column(
-        3,
-        shiny::div(
-          class = "dashboard-kpi kpi-orange",
-          shiny::div(class = "kpi-label", "Bulan Tertinggi"),
-          shiny::uiOutput(ns("highest_month"))
-        )
-      )
+    shiny::div(
+      class = "dash-kpi-row",
+      kartu_kpi("Total Kunjungan", "users", "total_visits"),
+      kartu_kpi("Jumlah Destinasi", "location-dot", "destination_count"),
+      kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count"),
+      kartu_kpi("Rata-rata Bulanan", "chart-column", "monthly_average"),
+      kartu_kpi("Bulan Tertinggi", "calendar-check", "highest_month")
     ),
+    
+    # Insight otomatis
+    shiny::uiOutput(ns("insight")),
     
     # Grafik utama
-    shiny::fluidRow(
-      shiny::column(
-        8,
-        shiny::div(
-          class = "dashboard-card",
-          shiny::h4("Tren Kunjungan Wisatawan"),
-          shiny::p(
-            class = "card-description",
-            "Perkembangan jumlah kunjungan setiap bulan."
-          ),
-          shiny::plotOutput(
-            ns("monthly_plot"),
-            height = "310px"
-          )
-        )
+    shiny::div(
+      class = "dash-grid",
+      
+      shiny::div(
+        class = "dash-panel",
+        shiny::h4("Tren Kunjungan Wisatawan"),
+        shiny::p(
+          class = "dash-panel-desc",
+          "Perkembangan jumlah kunjungan setiap bulan"
+        ),
+        shiny::uiOutput(ns("panel_tren"))
       ),
-      shiny::column(
-        4,
-        shiny::div(
-          class = "dashboard-card",
-          shiny::h4("Komposisi Kategori"),
-          shiny::p(
-            class = "card-description",
-            "Kontribusi masing-masing kategori wisata."
-          ),
-          shiny::plotOutput(
-            ns("category_plot"),
-            height = "310px"
-          )
-        )
-      )
-    ),
-    
-    # Destinasi unggulan
-    shiny::fluidRow(
-      shiny::column(
-        12,
-        shiny::div(
-          class = "dashboard-card",
-          shiny::h4("5 Destinasi Unggulan"),
-          shiny::p(
-            class = "card-description",
-            "Destinasi dengan jumlah kunjungan tertinggi berdasarkan data lengkap."
-          ),
-          shiny::tableOutput(ns("top_destinations"))
-        )
+      
+      shiny::div(
+        class = "dash-panel",
+        shiny::h4("Komposisi Kategori"),
+        shiny::p(
+          class = "dash-panel-desc",
+          "Kontribusi masing-masing kategori wisata"
+        ),
+        shiny::uiOutput(ns("panel_kategori"))
       )
     ),
     
     # Informasi sumber data dan kualitas
-    shiny::fluidRow(
-      shiny::column(
-        6,
-        shiny::div(
-          class = "dashboard-card info-card",
-          shiny::h4("Periode dan Sumber Data"),
-          shiny::textOutput(ns("period")),
-          shiny::p(SOURCE_DESCRIPTION)
-        )
+    shiny::div(
+      class = "dash-grid sama dash-info",
+      
+      shiny::div(
+        class = "dash-panel",
+        shiny::h4("Periode dan Sumber Data"),
+        shiny::textOutput(ns("period")),
+        shiny::p(SOURCE_DESCRIPTION)
       ),
-      shiny::column(
-        6,
-        shiny::div(
-          class = "dashboard-card info-card",
-          shiny::h4("Kualitas Data"),
-          shiny::textOutput(ns("quality_note"))
-        )
+      
+      shiny::div(
+        class = "dash-panel",
+        shiny::h4("Kualitas Data"),
+        shiny::textOutput(ns("quality_note"))
       )
     )
   )
