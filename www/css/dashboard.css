@@ -1,0 +1,239 @@
+/* ============================================================
+   DASHBOARD - RINGKASAN PARIWISATA
+   ============================================================ */
+
+:root {
+  --dash-tint: #FAF0EC;
+  --dash-tint-line: #E3D0C5;
+  --dash-radius: 16px;
+}
+
+
+/* 1. Judul halaman */
+
+.dash-heading h3 {
+  margin: 8px 0 2px;
+  font-size: var(--sti-page-title);
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-heading p {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--sti-description);
+}
+
+
+/* 2. Kartu indikator (KPI) */
+
+.dash-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 700px) {
+  .dash-kpi-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1400px) {
+  .dash-kpi-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (max-width: 420px) {
+  .dash-kpi-row { grid-template-columns: 1fr; }
+}
+
+.dash-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 18px 20px;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: var(--dash-radius);
+}
+
+.dash-kpi-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.dash-kpi-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-kpi-ikon {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 10px;
+  background: var(--dash-tint);
+  color: var(--sti-brown);
+  font-size: 14px;
+}
+
+.dash-kpi-value {
+  margin-bottom: 4px;
+  font-size: clamp(22px, 2.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--sti-title);
+  overflow-wrap: anywhere;
+}
+
+.dash-kpi-value.kosong {
+  color: var(--sti-brown);
+}
+
+.dash-kpi-note {
+  font-size: 12px;
+  color: var(--sti-description);
+}
+
+
+/* 3. Banner insight */
+
+.dash-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+
+  padding: 14px 20px;
+  margin-bottom: 16px;
+
+  background: var(--dash-tint);
+  border: 1px solid var(--dash-tint-line);
+  border-radius: var(--dash-radius);
+
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sti-title);
+}
+
+.dash-insight-ikon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--sti-brown);
+}
+
+
+/* 4. Susunan panel */
+
+.dash-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.dash-grid.sama {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 1100px) {
+  .dash-grid,
+  .dash-grid.sama {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dash-panel {
+  min-width: 0;
+  padding: 20px 24px;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: var(--dash-radius);
+}
+
+.dash-panel h4,
+.dash-section h4 {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-panel-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  color: var(--sti-description);
+}
+
+.dash-section {
+  margin: 28px 0 12px;
+}
+
+.dash-section .dash-panel-desc {
+  margin-bottom: 0;
+}
+
+/* Grafik di dalam panel tidak perlu border sendiri */
+.tab-content .dash-panel .shiny-plot-output {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.dash-info {
+  margin-top: 28px;
+}
+
+
+/* 5. Tampilan kosong (sebelum ada data) */
+
+.dash-kosong {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  min-height: 190px;
+  padding: 24px;
+  text-align: center;
+
+  background: var(--dash-tint);
+  border: 1px dashed var(--dash-tint-line);
+  border-radius: 12px;
+}
+
+.dash-kosong.polos {
+  min-height: 150px;
+  margin-bottom: 16px;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: var(--dash-radius);
+}
+
+.dash-kosong-ikon {
+  margin-bottom: 8px;
+  font-size: 22px;
+  color: var(--sti-brown);
+}
+
+.dash-kosong-judul {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-kosong-teks {
+  max-width: 360px;
+  font-size: 12px;
+  color: var(--sti-description);
+}
