@@ -2,6 +2,9 @@
 # PELUANG PENGEMBANGAN - SERVER (Anggota 3)
 #
 # Memakai fungsi bersama dari aplikasi:
+#   analisis_kunjungan.R : ringkas_kelompok, hitung_perubahan (Anggota 2),
+#                          dipakai untuk wilayah dan kategori agar angkanya
+#                          sama dengan menu Analisis Wilayah / Kategori Wisata
 #   helpers.R            : fmt_number, fmt_percent, fmt_perubahan,
 #                          safe_sum, filter_year_data, angka_id
 #   statistics.R         : calc_descriptive
@@ -21,117 +24,59 @@
 # Fungsi hitung
 # ------------------------------------------------------------
 
+# Fungsi bersama Anggota 2 memakai nama kolom lokasi "kapanewon".
+# Jika data kelak memakai nama "wilayah", kolom disalin agar tetap terbaca.
+siapkan_fungsi_bersama <- function(data) {
+  if (!"kapanewon" %in% names(data) && "wilayah" %in% names(data)) {
+    data$kapanewon <- data$wilayah
+  }
+  data
+}
+
+# Ringkasan wilayah / kategori pada satu tahun memakai fungsi Anggota 2
+# (ringkas_kelompok + hitung_perubahan), sehingga total, kontribusi, dan
+# perubahan sama dengan menu Analisis Wilayah dan Kategori Wisata.
+# g = "wilayah" atau "kategori".
+pel_kelompok <- function(data, y, g) {
+  kolom <- if (g == "wilayah") "kapanewon" else g
+  d <- siapkan_fungsi_bersama(data)
+  d_tahun <- filter_year_data(d, y)
+  
+  # Baris tanpa wilayah ("Tidak Tercatat") bukan wilayah sebenarnya
+  if (g == "wilayah") {
+    d_tahun <- d_tahun[
+      !is.na(d_tahun$kapanewon) &
+        trimws(d_tahun$kapanewon) != "" &
+        tolower(d_tahun$kapanewon) != "tidak tercatat", , drop = FALSE
+    ]
+  }
+  
+  if (nrow(d_tahun) == 0L) return(NULL)
+  
+  r <- ringkas_kelompok(d_tahun, kolom)
+  p <- hitung_perubahan(d, kolom, y)
+  
+  list(
+    tabel = tibble::tibble(
+      obj = as.character(r[[kolom]]),
+      n = r$n_destinasi,
+      total = r$total,
+      persen = r$persen,
+      kosong = r$n_kosong,
+      growth = p$tabel$perubahan[match(r[[kolom]], p$tabel[[kolom]])]
+    ),
+    catatan = p$catatan
+  )
+}
+
 # Ringkasan per objek (wilayah / kategori / destinasi) pada satu tahun.
 # Kolom: obj, n (destinasi unik), total, persen, kosong, growth,
 #        kategori, wilayah, status.
-# Ringkasan kelompok untuk Peluang. Fungsi ini bekerja pada kolom
-# "wilayah" lokal dan menandai total tidak tersedia
-# jika ada sel kosong, baris kurang, atau duplikasi pada kombinasi bulanan.
-pel_ringkasan_tahun <- function(data, y, g) {
-  kosong <- tibble::tibble(
-    obj = character(), n = integer(), total = double(),
-    total_tercatat = double(), kosong = integer(),
-    lengkap = logical(), cakupan_objek = character(),
-    cakupan_bulan = character()
-  )
-
-  d <- normalisasi_data_wilayah(data)
-  if (is.null(d) || nrow(d) == 0L) return(kosong)
-
-  d <- d[!is.na(d$tahun) & d$tahun == as.integer(y), , drop = FALSE]
-  if (nrow(d) == 0L) return(kosong)
-
-  d <- d[
-    !is.na(d[[g]]) & trimws(as.character(d[[g]])) != "" &
-      !is.na(d$destinasi) & trimws(as.character(d$destinasi)) != "" &
-      !is.na(d$wilayah) & trimws(as.character(d$wilayah)) != "",
-    , drop = FALSE
-  ]
-  if (nrow(d) == 0L) return(kosong)
-
-  per_destinasi_kategori <- d |>
-    dplyr::group_by(.data$destinasi, .data$wilayah, .data$kategori) |>
-    dplyr::summarise(
-      n_baris = dplyr::n(),
-      n_kombinasi = dplyr::n_distinct(paste(.data$bulan_num, .data$asal, sep = "|||")),
-      n_kosong = sum(is.na(.data$jumlah)),
-      kombinasi_valid = isTRUE(all(
-        !is.na(.data$kategori) & trimws(as.character(.data$kategori)) != "" &
-          !is.na(.data$bulan_num) & .data$bulan_num %in% 1:12 &
-          !is.na(.data$asal) & .data$asal %in% c("WNI", "WNA")
-      )),
-      total_tercatat = safe_sum(.data$jumlah),
-      .groups = "drop"
-    ) |>
-    dplyr::mutate(
-      lengkap = .data$n_baris == 24L &
-        .data$n_kombinasi == 24L &
-        .data$n_kosong == 0L &
-        .data$kombinasi_valid
-    )
-
-  hasil <- per_destinasi_kategori |>
-    dplyr::mutate(kunci_destinasi = paste(.data$destinasi, .data$wilayah, sep = "|||")) |>
-    dplyr::group_by(.data[[g]]) |>
-    dplyr::summarise(
-      obj = as.character(dplyr::first(.data[[g]])),
-      n = dplyr::n_distinct(.data$kunci_destinasi),
-      lengkap = all(.data$lengkap),
-      total_tercatat = if (any(.data$n_baris <= 0L)) NA_real_ else safe_sum(.data$total_tercatat),
-      total = if (all(.data$lengkap)) safe_sum(.data$total_tercatat) else NA_real_,
-      kosong = sum(.data$n_kosong),
-      cakupan_objek = paste(sort(unique(paste(
-        .data$kunci_destinasi, .data$kategori, sep = "|||"
-      ))), collapse = ";"),
-      .groups = "drop"
-    ) |>
-    dplyr::arrange(dplyr::desc(.data$total))
-
-  bulan <- d |>
-    dplyr::group_by(.data[[g]]) |>
-    dplyr::summarise(
-      cakupan_bulan = paste(sort(unique(stats::na.omit(.data$bulan_num))), collapse = ","),
-      .groups = "drop"
-    )
-
-  hasil |>
-    dplyr::left_join(bulan, by = stats::setNames(g, g)) |>
-    dplyr::select(
-      .data$obj, .data$n, .data$total, .data$total_tercatat,
-      .data$kosong, .data$lengkap, .data$cakupan_objek, .data$cakupan_bulan
-    )
-}
-
-# Perubahan kelompok dihitung hanya jika kedua tahun lengkap dan
-# kumpulan destinasi-kategori serta bulan pengamatannya sama.
-pel_growth_kelompok <- function(data, g, y) {
-  sekarang <- pel_ringkasan_tahun(data, y, g)
-  sebelumnya <- pel_ringkasan_tahun(data, as.integer(y) - 1L, g)
-
-  sekarang$growth <- NA_real_
-  if (nrow(sekarang) == 0L || nrow(sebelumnya) == 0L) return(sekarang)
-
-  idx <- match(sekarang$obj, sebelumnya$obj)
-  ada <- !is.na(idx)
-  ok <- rep(FALSE, nrow(sekarang))
-  ok[ada] <- sekarang$lengkap[ada] &
-    sebelumnya$lengkap[idx[ada]] &
-    sekarang$cakupan_objek[ada] == sebelumnya$cakupan_objek[idx[ada]] &
-    sekarang$cakupan_bulan[ada] == sebelumnya$cakupan_bulan[idx[ada]] &
-    !is.na(sebelumnya$total[idx[ada]]) &
-    sebelumnya$total[idx[ada]] > 0
-  ok[is.na(ok)] <- FALSE
-
-  sekarang$growth[ok] <- 100 * (
-    sekarang$total[ok] - sebelumnya$total[idx[ok]]
-  ) / sebelumnya$total[idx[ok]]
-  sekarang
-}
-
-# Ringkasan per objek pada tahun terpilih.
+# Wilayah dan kategori: jumlah dari sel yang tercatat (sama dengan menu
+# Anggota 2). Destinasi: total hanya jika data lengkap (sama dengan
+# aturan destination_totals pada dashboard).
 pel_grup <- function(data, a, y, g) {
-  d <- normalisasi_data_wilayah(data)
-
+  
   if (g == "destinasi") {
     t <- dest_year_table(a, y)
     if (nrow(t) == 0L) return(NULL)
@@ -163,38 +108,23 @@ pel_grup <- function(data, a, y, g) {
     ))
   }
 
-  t <- pel_growth_kelompok(d, g, y)
-  if (nrow(t) == 0L) return(NULL)
+  k <- pel_kelompok(data, y, g)
+  if (is.null(k)) return(NULL)
 
-  t$persen <- NA_real_
-  if (all(t$lengkap) && all(!is.na(t$total)) && sum(t$total) > 0) {
-    t$persen <- 100 * t$total / sum(t$total)
-  }
-
+  t <- k$tabel
   t$kategori <- NA_character_
   t$wilayah <- NA_character_
   t$status <- ifelse(
-    t$lengkap,
+    t$kosong == 0L,
     "Lengkap",
-    paste0("Tidak lengkap; sel kosong: ", t$kosong,
-           " atau kombinasi bulan/asal belum lengkap")
+    paste0("Sel kosong: ", t$kosong, " (tidak dihitung sebagai nol)")
   )
 
   list(
-    tabel = tibble::tibble(
-      obj = t$obj,
-      n = t$n,
-      total = t$total,
-      persen = t$persen,
-      kosong = t$kosong,
-      growth = t$growth,
-      kategori = t$kategori,
-      wilayah = t$wilayah,
-      status = t$status
-    ),
+    tabel = t,
     catatan = paste(
-      "Total, kontribusi, dan perubahan hanya dihitung jika data tiap destinasi",
-      "lengkap serta cakupan bulan dan destinasi pada dua tahun sebanding."
+      k$catatan,
+      if (g == "wilayah") "Baris tanpa wilayah tidak dimasukkan."
     )
   )
 }
@@ -218,7 +148,8 @@ pel_indikasi <- function(t, g) {
       if (g != "destinasi" && !is.na(rata[i]) && !is.na(med_rata) &&
           rata[i] > med_rata) "Rata-rata kunjungan per destinasi di atas median",
       if (!is.na(t$total[i]) && !is.na(maks) && t$total[i] == maks) "Kunjungan tertinggi",
-      if (!isTRUE(t$status[i] == "Lengkap") && !is.na(t$status[i])) "Data belum lengkap; indikator kunjungan dibatasi"
+      if (g != "destinasi" && t$kosong[i] > 0L) "Ada sel kosong; total dari data tercatat",
+      if (g == "destinasi" && !isTRUE(t$status[i] == "Lengkap") && !is.na(t$status[i])) "Data belum lengkap; indikator kunjungan dibatasi"
     )
     if (length(z) == 0L) "Tidak ada indikasi khusus" else paste(z, collapse = "; ")
   }, character(1))
@@ -263,7 +194,9 @@ pel_stats <- function(raw, kolom, obj, exclude = NULL) {
 
   n <- dplyr::n_distinct(paste(x$destinasi, x$wilayah, sep = "|||"))
   lengkap <- nrow(per_destinasi_kategori) > 0L && all(per_destinasi_kategori$lengkap)
-  total <- if (lengkap) safe_sum(per_destinasi_kategori$total) else NA_real_
+  # Total dari sel yang tercatat (sel kosong tidak dianggap nol),
+  # sama dengan aturan menu Wilayah dan Kategori Wisata.
+  total <- safe_sum(per_destinasi_kategori$total)
 
   list(
     n = n,
@@ -336,7 +269,7 @@ peluang_server <- function(id, data, selected_year) {
     
     grup <- shiny::reactive({
       shiny::req(input$group)
-      pel_grup(data_wilayah(), a(), year(), input$group)
+      pel_grup(data(), a(), year(), input$group)
     })
     
     tabel_ind <- shiny::reactive({
@@ -575,7 +508,7 @@ peluang_server <- function(id, data, selected_year) {
             shiny::selectInput(
               ns("area"),
               "Wilayah",
-              choices = sort(unique(stats::na.omit(d$wilayah))),
+              choices = sort(setdiff(unique(stats::na.omit(d$wilayah)), "Tidak Tercatat")),
               width = "100%"
             )
           ),
@@ -773,8 +706,8 @@ peluang_server <- function(id, data, selected_year) {
       
       perubahan <- function(g, obj) {
         if (g == "destinasi") return("Tidak tersedia")
-        ch <- pel_growth_kelompok(data_wilayah(), g, y)
-        v <- ch$growth[match(obj, ch$obj)]
+        k <- pel_kelompok(data(), y, g)
+        v <- if (is.null(k)) NA_real_ else k$tabel$growth[match(obj, k$tabel$obj)]
         if (length(v) == 0L || is.na(v)) "Tidak tersedia" else fmt_perubahan(v)
       }
       
@@ -865,12 +798,13 @@ peluang_server <- function(id, data, selected_year) {
           if (lama) {
             paste(
               "Angka wilayah dan kategori mengecualikan destinasi yang sedang diusulkan.",
-              "Sel kosong tidak dianggap nol."
+              "Total dihitung dari sel yang tercatat; sel kosong tidak dianggap nol."
             )
           } else {
             paste(
               "Angka di atas adalah data pembanding dari destinasi yang sudah tercatat,",
-              "bukan prediksi kunjungan destinasi baru."
+              "bukan prediksi kunjungan destinasi baru.",
+              "Total dihitung dari sel yang tercatat; sel kosong tidak dianggap nol."
             )
           }
         )
