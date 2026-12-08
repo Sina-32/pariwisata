@@ -526,3 +526,552 @@
 .dash-panel-tabel table.kj-tabel.dataTable td:nth-child(7) {
   text-align: right;
 }
+
+/* ============================================================
+   9. TIPOGRAFI, SPACING, DAN TABEL (tambahan)
+   Ubah ukuran/warna/jarak dari variabel di blok :root ini saja.
+   ============================================================ */
+
+:root {
+  /* Ukuran font */
+  --fs-page-title: 28px;
+  --fs-section-title: 18px;
+  --fs-card-title: 13px;
+  --fs-body: 14px;
+  --fs-secondary: 13px;
+  --fs-kpi: clamp(24px, 2.4vw, 30px);
+
+  /* Berat dan tinggi baris */
+  --fw-regular: 400;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+  --lh-heading: 1.25;
+  --lh-body: 1.5;
+
+  /* Warna teks (kontras terhadap putih) */
+  --text-primary: #3E2723;
+  --text-secondary: #5F4E43;
+  --text-muted: #7A6A5E;
+
+  /* Warna tabel */
+  --tbl-accent: #5D4037;
+  --tbl-border: #D9CBBE;
+  --tbl-row-line: #F0E8E0;
+  --tbl-row-hover: #FBF6F2;
+
+  /* Skala jarak */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}
+
+
+/* ---------- B. Tipografi ---------- */
+
+.dash-heading h3 {
+  margin: var(--space-2) 0 var(--space-1);
+  font-size: var(--fs-page-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  color: var(--text-primary);
+}
+
+.dash-heading p {
+  margin: 0 0 var(--space-4);
+  font-size: var(--fs-secondary);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+.dash-panel h4,
+.dash-section h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--fs-section-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  color: var(--text-primary);
+}
+
+.dash-kpi-title,
+.dash-file-nama,
+.dash-upload-judul,
+.dash-kosong-judul {
+  font-weight: var(--fw-semibold);
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+.dash-kpi-title { font-size: var(--fs-card-title); }
+.dash-file-nama,
+.dash-upload-judul,
+.dash-kosong-judul { font-size: var(--fs-body); }
+
+.dash-file-judul {
+  font-size: var(--fs-section-title);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  color: var(--text-primary);
+}
+
+.dash-kpi-note,
+.dash-panel-desc,
+.dash-kosong-teks,
+.dash-upload-teks,
+.dash-upload-petunjuk,
+.dash-file-sub,
+.dash-file-ket,
+.dash-periode-ket,
+.dash-file-foot ul {
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  color: var(--text-secondary);
+}
+
+.dash-periode {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--text-primary);
+}
+
+.dash-pill,
+.dash-file-foot summary,
+.dash-file-foot .dash-unduh {
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+}
+
+.dash-banner-gagal {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+}
+.dash-banner-gagal code { font-size: var(--fs-secondary); }
+
+.dash-kpi-value {
+  margin-bottom: var(--space-1);
+  font-size: var(--fs-kpi);
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+
+/* ---------- Skala jarak ---------- */
+
+.dash-kpi          { padding: var(--space-4) var(--space-5); gap: var(--space-4); }
+.dash-panel        { padding: var(--space-5); }
+.dash-upload-card  { padding: var(--space-5); margin-bottom: var(--space-5); }
+.dash-section      { margin: var(--space-6) 0 var(--space-3); }
+
+
+/* ---------- A. Tabel "Data yang Diunggah" ---------- */
+
+/* Satu bingkai: widget DT di dalam kartu tidak punya border sendiri */
+.tab-content .dash-panel-tabel .html-widget {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.dash-panel-tabel {
+  margin-bottom: var(--space-4);
+  padding: var(--space-5);
+}
+
+.dash-panel-tabel .dataTables_wrapper,
+.dash-panel-tabel .dt-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.dash-panel-tabel .dataTables_scrollBody,
+.dash-panel-tabel .dataTables_scrollHead { border-bottom: 0 !important; }
+.dash-panel-tabel table.dataTable.no-footer { border-bottom: 0; }
+
+/* Header */
+.dash-panel-tabel table.kj-tabel.dataTable thead th {
+  padding: 10px 12px;
+  background: var(--sti-card);
+  border-bottom: 1px solid var(--tbl-border);
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+/* Sel */
+.dash-panel-tabel table.kj-tabel.dataTable tbody td {
+  padding: 10px 12px;
+  background: var(--sti-card);
+  border-bottom: 1px solid var(--tbl-row-line);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.dash-panel-tabel table.kj-tabel.dataTable tbody tr:hover td {
+  background: var(--tbl-row-hover);
+}
+
+/* Kolom "Jumlah kunjungan": rata kanan + angka sejajar */
+.dash-panel-tabel table.kj-tabel.dataTable th.kol-angka,
+.dash-panel-tabel table.kj-tabel.dataTable td.kol-angka {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ikon sort: halus, tegas hanya pada kolom yang diurutkan */
+.dash-panel-tabel table.dataTable thead th.sorting::before,
+.dash-panel-tabel table.dataTable thead th.sorting::after,
+.dash-panel-tabel table.dataTable thead th.sorting_asc::before,
+.dash-panel-tabel table.dataTable thead th.sorting_asc::after,
+.dash-panel-tabel table.dataTable thead th.sorting_desc::before,
+.dash-panel-tabel table.dataTable thead th.sorting_desc::after,
+.dash-panel-tabel table.dataTable thead th span.dt-column-order::before,
+.dash-panel-tabel table.dataTable thead th span.dt-column-order::after {
+  font-size: 0.6em;
+  color: var(--tbl-accent);
+  opacity: 0.22;
+}
+.dash-panel-tabel table.dataTable thead th.sorting_asc::before,
+.dash-panel-tabel table.dataTable thead th.sorting_desc::after,
+.dash-panel-tabel table.dataTable thead th.dt-ordering-asc span.dt-column-order::before,
+.dash-panel-tabel table.dataTable thead th.dt-ordering-desc span.dt-column-order::after {
+  opacity: 1;
+}
+
+/* Header kolom angka: ikon sort pindah ke kiri */
+.dash-panel-tabel table.kj-tabel.dataTable thead th.kol-angka {
+  padding-left: 28px;
+}
+.dash-panel-tabel table.dataTable thead th.kol-angka::before,
+.dash-panel-tabel table.dataTable thead th.kol-angka::after {
+  right: auto;
+  left: 10px;
+}
+
+
+/* Baris bawah: info kiri, pagination kanan */
+
+.dash-panel-tabel .dash-tabel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+}
+
+.dash-panel-tabel .dash-tabel-foot .dataTables_info,
+.dash-panel-tabel .dash-tabel-foot .dt-info {
+  float: none;
+  clear: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-regular);
+  line-height: var(--lh-body);
+  color: var(--text-muted);
+}
+
+.dash-panel-tabel .dash-tabel-foot .dataTables_paginate,
+.dash-panel-tabel .dash-tabel-foot .dataTables_paginate > span,
+.dash-panel-tabel .dash-tabel-foot .dt-paging,
+.dash-panel-tabel .dash-tabel-foot .dt-paging nav {
+  float: none;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+}
+
+/* Tombol terpisah, border tipis cokelat muda, radius 8px, tinggi 34px.
+   Awalan "html body" menaikkan spesifisitas agar mengalahkan CSS bawaan DT. */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 34px;
+  height: 34px;
+  margin: 0 !important;
+  padding: 0 10px !important;
+
+  background: var(--sti-card) !important;
+  color: var(--tbl-accent) !important;
+  border: 1px solid var(--tbl-border) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button):hover:not(.current):not(.disabled) {
+  background: var(--tbl-row-hover) !important;
+  border-color: var(--sti-secondary) !important;
+  color: var(--tbl-accent) !important;
+}
+
+/* Halaman aktif: cokelat tua, teks putih */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).current,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).current:hover {
+  background: var(--tbl-accent) !important;
+  border-color: var(--tbl-accent) !important;
+  color: #FFFFFF !important;
+  font-weight: var(--fw-semibold);
+}
+
+/* Disabled (mis. "‹" di halaman 1): pudar */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:hover,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:active {
+  background: var(--sti-card) !important;
+  color: var(--tbl-accent) !important;
+  border-color: var(--tbl-border) !important;
+  opacity: 0.45;
+  cursor: default !important;
+}
+
+/* "..." : teks biasa tanpa kotak (harus SETELAH aturan disabled) */
+html body .dash-panel-tabel .dash-tabel-foot .ellipsis.ellipsis.ellipsis {
+  min-width: auto;
+  padding: 0 var(--space-1) !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--text-muted) !important;
+  opacity: 1;
+  cursor: default !important;
+}
+
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button):focus-visible {
+  outline: 2px solid var(--sti-secondary);
+  outline-offset: 2px;
+}
+
+
+/* Layar sempit */
+@media (max-width: 575.98px) {
+  .dash-panel-tabel { padding: var(--space-4); }
+  .dash-panel-tabel .dash-tabel-foot { justify-content: center; }
+}
+
+/* ============================================================
+   10. PAGINATION GAYA MINIMALIS (angka polos, aktif berlatar)
+   Tempel paling bawah file.
+   ============================================================ */
+
+/* Semua tombol: tanpa kotak dan tanpa border */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button) {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px !important;
+
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+
+  color: var(--text-secondary) !important;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+}
+
+/* Hover: latar cokelat sangat muda */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button):hover:not(.current):not(.disabled) {
+  background: var(--sti-soft) !important;
+  border: 0 !important;
+  color: var(--tbl-accent) !important;
+}
+
+/* Halaman aktif: kotak membulat cokelat tua, teks putih */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).current,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).current:hover {
+  background: var(--tbl-accent) !important;
+  border: 0 !important;
+  color: #FFFFFF !important;
+  font-weight: var(--fw-semibold);
+}
+
+/* Disabled (mis. "<" di halaman 1): pudar, tanpa latar */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:hover,
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:active {
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--text-secondary) !important;
+  opacity: 0.35;
+  cursor: default !important;
+}
+
+/* Panah "<" dan ">" sedikit lebih besar */
+html body .dash-panel-tabel .dash-tabel-foot :is(.paginate_button, .dt-paging-button):is(.previous, .next) {
+  font-size: 22px;
+  color: var(--tbl-accent) !important;
+}
+
+/* ============================================================
+   11. PAGINATION (markup Bootstrap 5 / tema Flatly)
+   Tempel paling bawah file. Gaya: angka polos, hanya halaman
+   aktif yang berlatar, panah polos.
+   ============================================================ */
+
+/* Daftar halaman: jarak 4px antar tombol */
+html body .dash-panel-tabel ul.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+}
+
+/* <li> hanya pembungkus: tanpa kotak, tanpa padding */
+html body .dash-panel-tabel ul.pagination li.paginate_button {
+  display: block !important;
+  min-width: 0;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* <a> adalah tombol yang terlihat */
+html body .dash-panel-tabel ul.pagination li.paginate_button > a.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+
+  color: var(--text-secondary) !important;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: 1;
+  text-decoration: none;
+}
+
+/* Hover: latar cokelat sangat muda */
+html body .dash-panel-tabel ul.pagination li.paginate_button:not(.active):not(.current):not(.disabled) > a.page-link:hover {
+  background: var(--sti-soft) !important;
+  color: var(--tbl-accent) !important;
+}
+
+/* Halaman aktif: kotak membulat cokelat tua, teks putih */
+html body .dash-panel-tabel ul.pagination li.paginate_button:is(.active, .current) > a.page-link,
+html body .dash-panel-tabel ul.pagination li.paginate_button:is(.active, .current) > a.page-link:hover {
+  background: var(--tbl-accent) !important;
+  color: #FFFFFF !important;
+  font-weight: var(--fw-semibold);
+}
+
+/* Disabled ("<" di halaman 1) dan "...": pudar, tanpa kotak */
+html body .dash-panel-tabel ul.pagination li.paginate_button.disabled > a.page-link,
+html body .dash-panel-tabel ul.pagination li.paginate_button.disabled > a.page-link:hover {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Panah "<" dan ">" */
+html body .dash-panel-tabel ul.pagination li.paginate_button:is(.previous, .next) > a.page-link {
+  font-size: 22px;
+  color: var(--tbl-accent) !important;
+}
+
+/* Fokus keyboard */
+html body .dash-panel-tabel ul.pagination li.paginate_button > a.page-link:focus-visible {
+  outline: 2px solid var(--sti-secondary);
+  outline-offset: 2px;
+}
+
+/* 12. Tanda "..." sama jelasnya dengan angka */
+html body .dash-panel-tabel ul.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link,
+html body .dash-panel-tabel ul.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link:hover {
+  color: var(--text-secondary) !important;
+  opacity: 1;
+}
+
+/* 13. Tanda "..." jelas terbaca (menggantikan blok 12) */
+html body .dash-panel-tabel ul.pagination.pagination li.paginate_button.disabled:not(.previous):not(.next) {
+  opacity: 1 !important;
+}
+
+html body .dash-panel-tabel ul.pagination.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link,
+html body .dash-panel-tabel ul.pagination.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link:hover {
+  color: #5F4E43 !important;                 /* ganti ke #5D4037 atau #3E2723 jika mau */
+  -webkit-text-fill-color: #5F4E43;          /* samakan dengan baris di atas */
+  opacity: 1 !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* 14. Daftar file: tanpa border luar (border tiap kartu file tetap) */
+html body .dash-file-list {
+  border: 0;
+  border-radius: 0;
+}
+
+/* 15. Header daftar file: judul kiri, tombol unduh kanan, sejajar vertikal */
+html body .dash-file-head {
+  align-items: center;
+}
+
+/* 16. Header daftar file: tanpa garis atas, judul besar, tombol putih berbentuk pil */
+
+/* Hapus garis di atas bagian "Upload file" */
+html body .dash-file-panel {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: var(--space-5);
+}
+
+/* Judul "Upload file" diperbesar */
+html body .dash-file-judul {
+  font-size: 22px;
+  font-weight: var(--fw-bold);
+  line-height: var(--lh-heading);
+  color: var(--text-primary);
+}
+
+/* Tombol unduh: putih, border tipis, bentuk pil */
+html body .dash-file-head .dash-unduh,
+html body .dash-file-head .dash-unduh:focus {
+  background: var(--sti-card);
+  border: 1px solid var(--tbl-border);
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+  padding: 8px 16px;
+}
+
+html body .dash-file-head .dash-unduh:hover {
+  background: var(--dash-tint);
+  color: var(--sti-brown);
+}
