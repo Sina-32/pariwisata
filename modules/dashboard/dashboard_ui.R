@@ -2,7 +2,6 @@
 # DASHBOARD - sesuai rancangan "Penyajian"
 #   1. Pilihan tahun/periode      -> selectInput "tahun_global" (app.R)
 #   2. Kartu angka (3 kartu)      -> total kunjungan, destinasi, wilayah
-#   3. Informasi periode data     -> info_periode
 #   4. Area unggah file           -> upload_area_ui()
 #   5. Tabel data yang diunggah   -> panel_data
 # Grafik, insight, dan destinasi unggulan sengaja tidak dipasang.
@@ -85,9 +84,6 @@ dashboard_ui <- function(id) {
       kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count")
     ),
     
-    # 3. Informasi periode data yang tersedia
-    shiny::uiOutput(ns("info_periode")),
-    
     # 4. Area unggah
     upload_area_ui(),
     
@@ -95,9 +91,9 @@ dashboard_ui <- function(id) {
     shiny::div(
       class = "dash-section",
       shiny::h4("Data yang Diunggah"),
-      shiny::p(
-        class = "dash-panel-desc",
-        "Data setelah pembersihan dan penyesuaian format."
+      shiny::textOutput(
+        ns("ket_tabel"),
+        container = function(...) shiny::p(class = "dash-panel-desc", ...)
       )
     ),
     shiny::uiOutput(ns("panel_data"))

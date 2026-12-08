@@ -657,23 +657,14 @@ server <- function(input, output, session) {
         class = "dash-file-head",
         
         shiny::div(
-          shiny::div(
-            class = "dash-file-judul",
-            "File yang diunggah"
-          ),
-          shiny::div(
-            class = "dash-file-sub",
-            paste0(
-              length(berkas), " file \u00b7 tahun ", rentang,
-              " \u00b7 ", fmt_number(nrow(d)),
-              " baris pengamatan bulanan"
-            )
-          )
+          class = "dash-file-judul",
+          "Upload file"
         ),
         
-        shiny::span(
-          class = "dash-pill",
-          paste(length(tahun), "tahun aktif")
+        shiny::downloadButton(
+          "unduh_data",
+          "Unduh data bersih (CSV)",
+          class = "btn-sm dash-unduh"
         )
       ),
       
@@ -687,7 +678,7 @@ server <- function(input, output, session) {
             
             shiny::span(
               class = "dash-file-ikon",
-              shiny::icon("file-excel")
+              shiny::icon("file")
             ),
             
             shiny::div(
@@ -711,10 +702,9 @@ server <- function(input, output, session) {
         })
       ),
       
-      shiny::div(
-        class = "dash-file-foot",
-        
-        if (length(catatan) > 0) {
+      if (length(catatan) > 0) {
+        shiny::div(
+          class = "dash-file-foot",
           shiny::tags$details(
             shiny::tags$summary(
               paste0(length(catatan), " catatan saat membaca file")
@@ -723,16 +713,8 @@ server <- function(input, output, session) {
               lapply(catatan, shiny::tags$li)
             )
           )
-        } else {
-          shiny::span()
-        },
-        
-        shiny::downloadButton(
-          "unduh_data",
-          "Unduh data bersih (CSV)",
-          class = "btn-sm dash-unduh"
         )
-      )
+      }
     )
   })
   

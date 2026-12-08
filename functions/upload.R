@@ -419,6 +419,16 @@ baca_file_unggahan <- function(path, nama) {
 
 KUNCI_BARIS <- c("tahun", "kategori", "destinasi", "kapanewon", "asal", "bulan")
 
+# Membuang tanda kutip pembuka/penutup dan merapikan spasi berlebih.
+# "Kebon Ndeso" Wonorejo -> Kebon Ndeso Wonorejo
+rapikan_teks <- function(x) {
+  x <- as.character(x)
+  x <- stringr::str_replace_all(x, "[\"\u201C\u201D\u201E\u201F\u00AB\u00BB]", "")
+  x <- stringr::str_replace_all(x, "(^|\\s)['\u2018\u2019]+", "\\1")
+  x <- stringr::str_replace_all(x, "['\u2018\u2019]+(\\s|$)", "\\1")
+  stringr::str_squish(x)
+}
+
 # Merapikan hasil baca satu file menjadi format akhir aplikasi.
 bersihkan_long <- function(long) {
   long <- dplyr::as_tibble(long)
@@ -430,12 +440,10 @@ bersihkan_long <- function(long) {
   long <- long |>
     dplyr::mutate(
       tahun = suppressWarnings(as.integer(.data$tahun)),
-      kategori = ubah_kategori(.data$kategori),
-      destinasi = stringr::str_squish(as.character(.data$destinasi)),
-      kapanewon = stringr::str_to_title(
-        stringr::str_squish(as.character(.data$kapanewon))
-      ),
-      asal = toupper(as.character(.data$asal)),
+      kategori = rapikan_teks(ubah_kategori(.data$kategori)),
+      destinasi = rapikan_teks(.data$destinasi),
+      kapanewon = stringr::str_to_title(rapikan_teks(.data$kapanewon)),
+      asal = toupper(rapikan_teks(.data$asal)),
       bulan = as.character(.data$bulan),
       jumlah = suppressWarnings(as.numeric(.data$jumlah))
     )

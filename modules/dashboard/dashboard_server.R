@@ -86,48 +86,24 @@ dashboard_server <- function(id, data, selected_year) {
       isi_kpi(fmt_number(length(w)), "Kapanewon dengan destinasi tercatat")
     })
     
-    # ---------------- Informasi periode data ----------------
-    # Memakai SELURUH data yang dimuat (bukan hanya tahun terpilih),
-    # sehingga pengguna tahu rentang data yang tersedia.
-    output$info_periode <- shiny::renderUI({
+    # ---------------- Tabel data yang diunggah ----------------
+    
+    # Keterangan di bawah judul tabel (ikut "Tahun analisis")
+    output$ket_tabel <- shiny::renderText({
+      awal <- "Data setelah pembersihan dan penyesuaian format"
+      tahun <- selected_year()
       
-      if (!ada_data()) {
-        return(shiny::div(
-          class = "dash-periode kosong",
-          shiny::span(class = "dash-periode-ikon", shiny::icon("calendar")),
-          shiny::div(
-            shiny::strong("Periode data belum tersedia. "),
-            "Unggah file pada area di bawah untuk memulai."
-          )
-        ))
+      if (!ada_data() || length(tahun) == 0 || is.na(tahun[1])) {
+        return(paste0(awal, "."))
       }
       
-      d <- data()
-      terisi <- d[!is.na(d$jumlah) & !is.na(d$tanggal), , drop = FALSE]
-      if (nrow(terisi) == 0) terisi <- d
-      
-      tahun <- sort(unique(d$tahun))
-      
-      shiny::div(
-        class = "dash-periode",
-        shiny::span(class = "dash-periode-ikon", shiny::icon("calendar")),
-        shiny::div(
-          shiny::strong("Periode data tersedia: "),
-          nama_bulan_tahun(min(terisi$tanggal)),
-          " \u2013 ",
-          nama_bulan_tahun(max(terisi$tanggal)),
-          shiny::span(
-            class = "dash-periode-ket",
-            paste0(
-              length(tahun), " tahun (", paste(tahun, collapse = ", "), ")",
-              " \u00b7 ", fmt_number(nrow(d)), " baris pengamatan"
-            )
-          )
-        )
+      paste0(
+        awal, " \u00b7 tahun ", tahun[1],
+        " (", fmt_number(nrow(year_data())), " baris)",
+        ". Mengikuti pilihan Tahun analisis di bagian atas."
       )
     })
     
-    # ---------------- Tabel data yang diunggah ----------------
     output$panel_data <- shiny::renderUI({
       if (!ada_data()) {
         return(panel_kosong(
@@ -137,6 +113,7 @@ dashboard_server <- function(id, data, selected_year) {
           polos = TRUE
         ))
       }
+      # Satu kartu pembungkus saja
       shiny::div(
         class = "dash-panel dash-panel-tabel",
         DT::DTOutput(ns("tabel_data"))
@@ -145,7 +122,7 @@ dashboard_server <- function(id, data, selected_year) {
     
     output$tabel_data <- DT::renderDT({
       
-      tabel <- data() |>
+      tabel <- year_data() |>
         dplyr::arrange(.data$tahun, .data$bulan_num, .data$destinasi, .data$asal) |>
         dplyr::transmute(
           Tahun = .data$tahun,
@@ -160,19 +137,46 @@ dashboard_server <- function(id, data, selected_year) {
       tabel_interaktif(
         tabel,
         options = list(
-          searching = TRUE,
           ordering = TRUE,
+          scrollX = TRUE,
+          # info (kiri) dan pagination (kanan) dibungkus satu baris flex
+          dom = 't<"dash-tabel-foot"ip>',
+          
+          # Kolom ke-7 (indeks 0-based = 6): angka format Indonesia
+          columnDefs = list(list(
+            targets = 6,
+            className = "kol-angka",
+            render = DT::JS(
+              "function(data, type) {",
+              "  if (type !== 'display') return data;",
+              "  if (data === null || data === '') return '\u2014';",
+              "  return new Intl.NumberFormat('id-ID').format(data);",
+              "}"
+            )
+          )),
+          
+          # Teks info: "Menampilkan 1 sampai 10 dari 10.200 baris"
+          infoCallback = DT::JS(
+            "function(settings, start, end, max, total, pre) {",
+            "  var f = new Intl.NumberFormat('id-ID');",
+            "  if (total === 0) return 'Tidak ada data';",
+            "  var teks = 'Menampilkan ' + f.format(start) + ' sampai ' +",
+            "             f.format(end) + ' dari ' + f.format(total) + ' baris';",
+            "  if (max !== total) teks += ' (difilter dari ' + f.format(max) + ' baris)';",
+            "  return teks;",
+            "}"
+          ),
+          
           language = list(
-            search = "Cari:",
-            info = "Menampilkan _START_ sampai _END_ dari _TOTAL_ baris",
+            thousands = ".",
+            decimal = ",",
+            emptyTable = "Belum ada data",
             infoEmpty = "Tidak ada data",
-            zeroRecords = "Tidak ada baris yang cocok"
+            zeroRecords = "Tidak ada baris yang cocok",
+            search = "Cari:"
           )
         )
-      ) |>
-        DT::formatRound(
-          "Jumlah kunjungan", digits = 0, mark = ".", dec.mark = ","
-        )
+      )
     })
   })
 }
