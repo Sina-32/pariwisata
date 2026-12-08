@@ -1,7 +1,62 @@
+# ============================================================
+# DASHBOARD - sesuai rancangan "Penyajian"
+#   1. Pilihan tahun/periode      -> selectInput "tahun_global" (app.R)
+#   2. Kartu angka (3 kartu)      -> total kunjungan, destinasi, wilayah
+#   3. Informasi periode data     -> info_periode
+#   4. Area unggah file           -> upload_area_ui()
+#   5. Tabel data yang diunggah   -> panel_data
+# Grafik, insight, dan destinasi unggulan sengaja tidak dipasang.
+# ============================================================
+
+# Area unggah. ID sengaja TANPA namespace (file_data, panel_berkas,
+# banner_gagal, unduh_data) karena diproses di server utama app.R.
+upload_area_ui <- function() {
+  shiny::div(
+    class = "dash-upload-card",
+    
+    # fileInput asli Shiny: disembunyikan total oleh upload.css
+    shiny::div(
+      class = "dash-upload-asli",
+      shiny::fileInput(
+        "file_data",
+        label = NULL,
+        multiple = TRUE,
+        accept = c(".xlsx", ".xls", ".csv")
+      )
+    ),
+    
+    # Satu-satunya yang terlihat: area klik / seret-lepas
+    shiny::tags$label(
+      class = "dash-upload-zone",
+      `for` = "file_data",
+      shiny::span(class = "dash-upload-ikon", shiny::icon("cloud-arrow-up")),
+      shiny::span(
+        class = "dash-upload-isi",
+        shiny::span(class = "dash-upload-judul", "Tambah atau perbarui data"),
+        shiny::span(
+          class = "dash-upload-teks",
+          "Seret file Excel atau CSV ke sini, atau klik untuk memilih."
+        ),
+        shiny::span(
+          class = "dash-upload-petunjuk",
+          "Satu file untuk setiap tahun. File dengan tahun yang sama ",
+          "akan menggantikan data lama."
+        )
+      ),
+      shiny::span(class = "dash-upload-tombol", "Pilih file")
+    ),
+    
+    # Daftar file yang sudah dimuat + tombol unduh
+    shiny::uiOutput("panel_berkas"),
+    
+    # Pesan bila ada file gagal dimuat
+    shiny::uiOutput("banner_gagal")
+  )
+}
+
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
   
-  # Kartu indikator: judul, ikon, dan isi (diisi oleh server)
   kartu_kpi <- function(judul, ikon, keluaran) {
     shiny::div(
       class = "dash-kpi",
@@ -16,92 +71,35 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
-    # Judul halaman
     shiny::div(
       class = "dash-heading",
       shiny::h3("Ringkasan Pariwisata"),
       shiny::textOutput(ns("subjudul"), container = shiny::p)
     ),
     
-    # Kartu indikator
+    # 2. Kartu angka
     shiny::div(
       class = "dash-kpi-row",
       kartu_kpi("Total Kunjungan", "users", "total_visits"),
       kartu_kpi("Jumlah Destinasi", "location-dot", "destination_count"),
-      kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count"),
-      kartu_kpi("Rata-rata Bulanan", "chart-column", "monthly_average"),
-      kartu_kpi("Bulan Tertinggi", "calendar-check", "highest_month")
+      kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count")
     ),
     
-    # Insight otomatis
-    shiny::uiOutput(ns("insight")),
+    # 3. Informasi periode data yang tersedia
+    shiny::uiOutput(ns("info_periode")),
     
-    # Grafik utama
-    shiny::div(
-      class = "dash-grid",
-      
-      shiny::div(
-        class = "dash-panel",
-        shiny::h4("Tren Kunjungan Wisatawan"),
-        shiny::p(
-          class = "dash-panel-desc",
-          "Perkembangan jumlah kunjungan setiap bulan"
-        ),
-        shiny::uiOutput(ns("panel_tren"))
-      ),
-      
-      shiny::div(
-        class = "dash-panel",
-        shiny::h4("Komposisi Kategori"),
-        shiny::p(
-          class = "dash-panel-desc",
-          "Kontribusi masing-masing kategori wisata"
-        ),
-        shiny::uiOutput(ns("panel_kategori"))
-      )
-    ),
+    # 4. Area unggah
+    upload_area_ui(),
     
-    # TAMBAHAN 1: 5 destinasi unggulan (isinya sudah dibuat di dashboard_server.R)
-    shiny::div(
-      class = "dash-section",
-      shiny::h4("5 Destinasi Unggulan"),
-      shiny::p(
-        class = "dash-panel-desc",
-        "Destinasi dengan jumlah kunjungan tertinggi berdasarkan data lengkap."
-      )
-    ),
-    shiny::uiOutput(ns("panel_tabel")),
-    
-    # TAMBAHAN 2: tabel data yang diunggah (sesuai rancangan fitur)
+    # 5. Tabel data yang diunggah
     shiny::div(
       class = "dash-section",
       shiny::h4("Data yang Diunggah"),
       shiny::p(
         class = "dash-panel-desc",
-        paste(
-          "Data setelah pembersihan dan penyesuaian format,",
-          "yang dipakai oleh seluruh menu."
-        )
+        "Data setelah pembersihan dan penyesuaian format."
       )
     ),
-    shiny::uiOutput(ns("panel_data")),
-    
-    # Informasi sumber data dan kualitas
-    shiny::div(
-      class = "dash-grid sama dash-info",
-      
-      shiny::div(
-        class = "dash-panel",
-        shiny::h4("Periode dan Sumber Data"),
-        shiny::textOutput(ns("period")),
-        shiny::p(SOURCE_DESCRIPTION)
-      ),
-      
-      shiny::div(
-        class = "dash-panel",
-        shiny::h4("Kualitas Data"),
-        shiny::textOutput(ns("quality_note"))
-      )
-    )
+    shiny::uiOutput(ns("panel_data"))
   )
 }
