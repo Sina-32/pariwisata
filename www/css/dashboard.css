@@ -248,3 +248,281 @@
 .dash-section + .shiny-html-output .dash-panel {
   margin-bottom: 16px;
 }
+
+/* ============================================================
+   7. PANEL UNGGAH FILE (Dashboard)
+   Kelas dipakai oleh app.R: dash-upload-*, dash-file-*, dash-banner-*
+   ============================================================ */
+
+.dash-upload-card {
+  position: relative;
+  margin-bottom: 24px;
+  padding: 20px;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 20px;
+}
+
+/* Kolom unggah asli milik Shiny disembunyikan; yang tampil area "Tambah file" */
+.dash-upload-asli {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dash-upload-asli .form-group,
+.dash-upload-asli .shiny-input-container {
+  margin: 0;
+}
+
+.dash-upload-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 24px;
+}
+
+/* Area klik dan seret-lepas */
+.dash-upload-zone {
+  flex: 1 1 280px;
+  min-height: 190px;
+  margin: 0;
+  padding: 24px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  cursor: pointer;
+
+  background: var(--dash-tint);
+  border: 2px dashed var(--dash-tint-line);
+  border-radius: 16px;
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.dash-upload-zone:hover,
+.dash-upload-zone.aktif {
+  background: #F5E6DE;
+  border-color: var(--sti-secondary);
+}
+
+.dash-upload-ikon {
+  width: 46px;
+  height: 46px;
+  margin-bottom: 6px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 50%;
+  background: #F0DACE;
+  color: var(--sti-brown);
+  font-size: 20px;
+}
+
+.dash-upload-judul {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-upload-teks {
+  font-size: 12.5px;
+  color: var(--sti-description);
+}
+
+/* Daftar file: bagian ini kosong sebelum ada data, jadi disembunyikan */
+.dash-upload-grid > .shiny-html-output {
+  flex: 1.8 1 380px;
+  min-width: 0;
+}
+
+.dash-upload-grid > .shiny-html-output:empty {
+  display: none;
+}
+
+.dash-file-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.dash-file-judul {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-file-sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: var(--sti-description);
+}
+
+.dash-pill {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+
+  background: #E3F0E2;
+  color: #2D5A3A;
+  border-radius: 999px;
+
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.dash-file-list {
+  max-height: 260px;
+  overflow-y: auto;
+
+  border: 1px solid var(--sti-line);
+  border-radius: 14px;
+}
+
+.dash-file-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  background: var(--sti-card);
+}
+
+.dash-file-item + .dash-file-item {
+  border-top: 1px solid var(--sti-line);
+}
+
+.dash-file-ikon {
+  flex: 0 0 auto;
+  font-size: 18px;
+  color: #2D5A3A;
+}
+
+.dash-file-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dash-file-nama {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-file-ket {
+  font-size: 12.5px;
+  color: var(--sti-description);
+}
+
+.dash-file-hapus {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+
+  display: grid;
+  place-items: center;
+
+  background: transparent;
+  border: 0;
+  border-radius: 10px;
+  color: #C62828;
+  cursor: pointer;
+}
+
+.dash-file-hapus:hover {
+  background: #FDDAD6;
+}
+
+.dash-file-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dash-file-foot summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sti-brown);
+}
+
+.dash-file-foot ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  color: var(--sti-description);
+}
+
+.dash-file-foot .dash-unduh {
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 999px;
+  color: var(--sti-brown);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 4px 14px;
+}
+
+.dash-file-foot .dash-unduh:hover {
+  background: var(--dash-tint);
+  color: var(--sti-brown);
+}
+
+/* Banner file gagal dimuat */
+.dash-banner-gagal {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 18px;
+
+  background: #FDDAD6;
+  color: #8A1F17;
+  border-radius: 12px;
+
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.dash-banner-ikon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.dash-banner-gagal code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+}
+
+
+/* ============================================================
+   8. TABEL DATA YANG DIUNGGAH: teks rata kiri, angka rata kanan
+   ============================================================ */
+
+.dash-panel-tabel table.kj-tabel.dataTable th,
+.dash-panel-tabel table.kj-tabel.dataTable td {
+  text-align: left;
+}
+
+.dash-panel-tabel table.kj-tabel.dataTable th:nth-child(7),
+.dash-panel-tabel table.kj-tabel.dataTable td:nth-child(7) {
+  text-align: right;
+}

@@ -98,6 +98,12 @@ ui <- shiny::fluidPage(
       href = "css/dashboard.css"
     ),
     
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/upload.css"
+    ),
+    
     shiny::tags$script(
       src = "js/upload.js",
       defer = NA
@@ -259,67 +265,6 @@ ui <- shiny::fluidPage(
                 
                 width = "180px"
               )
-            )
-          ),
-          
-          
-          # --------------------------------------------------
-          # KARTU UNGGAH FILE (hanya pada Dashboard)
-          # --------------------------------------------------
-          
-          shiny::conditionalPanel(
-            
-            condition = paste(
-              "input.main_navigation === 'dashboard'",
-              "|| !input.main_navigation"
-            ),
-            
-            shiny::div(
-              
-              class = "dash-upload-card",
-              
-              # Kolom unggah asli milik Shiny (disembunyikan oleh CSS)
-              shiny::div(
-                class = "dash-upload-asli",
-                shiny::fileInput(
-                  "file_data",
-                  label = NULL,
-                  multiple = TRUE,
-                  accept = c(".xlsx", ".xls", ".csv")
-                )
-              ),
-              
-              shiny::div(
-                
-                class = "dash-upload-grid",
-                
-                # Area klik dan seret-lepas
-                shiny::tags$label(
-                  class = "dash-upload-zone",
-                  `for` = "file_data",
-                  
-                  shiny::span(
-                    class = "dash-upload-ikon",
-                    shiny::icon("cloud-arrow-up")
-                  ),
-                  
-                  shiny::span(
-                    class = "dash-upload-judul",
-                    "Tambah file"
-                  ),
-                  
-                  shiny::span(
-                    class = "dash-upload-teks",
-                    "Pilih atau seret file Excel atau CSV ke sini"
-                  )
-                ),
-                
-                # Daftar file yang sudah dimuat
-                shiny::uiOutput("panel_berkas")
-              ),
-              
-              # Pesan jika ada file yang gagal dimuat
-              shiny::uiOutput("banner_gagal")
             )
           ),
           
