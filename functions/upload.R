@@ -33,7 +33,8 @@ ALIAS_KOLOM <- list(
   destinasi   = c("destinasi", "nama_destinasi", "nama_obyek", "nama_objek",
                   "obyek_wisata", "objek_wisata", "daya_tarik_wisata", "nama"),
   kapanewon   = c("kapanewon", "wilayah", "lokasi_kapanewon", "lokasi",
-                  "kecamatan", "daerah"),
+                  "kecamatan", "daerah", "desa", "kelurahan",
+                  "kabupaten_kota", "kabupaten", "kota", "provinsi"),
   asal        = c("asal", "asal_wisatawan", "jenis_wisatawan", "wisatawan",
                   "kewarganegaraan"),
   jumlah      = c("jumlah", "jumlah_kunjungan", "kunjungan",
@@ -419,6 +420,16 @@ baca_file_unggahan <- function(path, nama) {
 
 KUNCI_BARIS <- c("tahun", "kategori", "destinasi", "kapanewon", "asal", "bulan")
 
+# Membuang tanda kutip pembuka/penutup dan merapikan spasi berlebih.
+# "Kebon Ndeso" Wonorejo -> Kebon Ndeso Wonorejo
+rapikan_teks <- function(x) {
+  x <- as.character(x)
+  x <- stringr::str_replace_all(x, "[\"\u201C\u201D\u201E\u201F\u00AB\u00BB]", "")
+  x <- stringr::str_replace_all(x, "(^|\\s)['\u2018\u2019]+", "\\1")
+  x <- stringr::str_replace_all(x, "['\u2018\u2019]+(\\s|$)", "\\1")
+  stringr::str_squish(x)
+}
+
 # Merapikan hasil baca satu file menjadi format akhir aplikasi.
 bersihkan_long <- function(long) {
   long <- dplyr::as_tibble(long)
@@ -430,17 +441,30 @@ bersihkan_long <- function(long) {
   long <- long |>
     dplyr::mutate(
       tahun = suppressWarnings(as.integer(.data$tahun)),
-      kategori = ubah_kategori(.data$kategori),
-      destinasi = stringr::str_squish(as.character(.data$destinasi)),
-      kapanewon = stringr::str_to_title(
-        stringr::str_squish(as.character(.data$kapanewon))
-      ),
-      asal = toupper(as.character(.data$asal)),
+      kategori = rapikan_teks(ubah_kategori(.data$kategori)),
+      destinasi = rapikan_teks(.data$destinasi),
+      kapanewon = stringr::str_to_title(rapikan_teks(.data$kapanewon)),
+      asal = toupper(rapikan_teks(.data$asal)),
       bulan = as.character(.data$bulan),
       jumlah = suppressWarnings(as.numeric(.data$jumlah))
     )
   
   long$kapanewon[!is.na(long$kapanewon) & long$kapanewon == ""] <- NA_character_
+  
+  # Peringatkan nama wilayah yang mirip (kemungkinan salah ketik)
+  n_dest <- tapply(long$destinasi, long$kapanewon,
+                   function(x) length(unique(x)))
+  for (w in names(n_dest)[n_dest == 1]) {
+    lain <- names(n_dest)[n_dest > 1]
+    mirip <- lain[as.vector(utils::adist(w, lain, ignore.case = TRUE)) == 1]
+    if (length(mirip) > 0) {
+      warning(
+        "Wilayah '", w, "' mirip dengan '", mirip[1],
+        "' dan hanya punya 1 destinasi. Periksa file sumber.",
+        call. = FALSE
+      )
+    }
+  }
   
   # Baris tanpa tahun atau tanpa nama destinasi tidak bisa dipakai.
   tak_lengkap <- is.na(long$tahun) | is.na(long$destinasi) | long$destinasi == ""
