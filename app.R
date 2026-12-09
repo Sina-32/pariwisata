@@ -558,8 +558,18 @@ server <- function(input, output, session) {
       }
     )
     
-    app_data(hasil$data)
-    
+    # Kategori kosong ("Tidak Dikategorikan") diisi otomatis lewat kata kunci
+    # pada nama destinasi; kategori yang sudah ada dari file dipertahankan.
+    tersimpan <- muat_aturan()
+
+    data_baru <- terapkan_kategori(
+      hasil$data,
+      aturan = tersimpan$aturan,
+      perbaikan = tersimpan$perbaikan
+    )
+
+    app_data(data_baru)
+
     app_info(list(
       peringatan = hasil$peringatan
     ))
