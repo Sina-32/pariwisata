@@ -191,6 +191,29 @@ grafik_batang_mendatar <- function(label, total) {
   )
 }
 
+# Warna kategori wisata
+warna_kategori_wisata <- function(kategori) {
+  
+  kategori <- sort(unique(as.character(kategori)))
+  
+  warna <- stats::setNames(
+    rep(PALET_UTAMA, length.out = length(kategori)),
+    kategori
+  )
+  
+  warna_tetap <- c(
+    "Wisata Alam" = WARNA$primary,
+    "Wisata Buatan" = WARNA$gold,
+    "Wisata Budaya" = WARNA$success
+  )
+  
+  cocok <- intersect(names(warna), names(warna_tetap))
+  
+  warna[cocok] <- warna_tetap[cocok]
+  
+  warna
+}
+
 # Grafik garis kunjungan bulanan per kategori
 grafik_garis_kategori <- function(df) {
   
@@ -207,6 +230,8 @@ grafik_garis_kategori <- function(df) {
     x = df$bulan_num,
     y = df$total,
     kelompok = df$kategori,
+    
+    warna = warna_kategori_wisata(df$kategori),
     
     hovertext = info,
     
@@ -244,13 +269,7 @@ grafik_komposisi_wilayah <- function(df) {
     levels = kategori
   )
   
-  warna_kategori <- stats::setNames(
-    rep(
-      PALET_UTAMA,
-      length.out = length(kategori)
-    ),
-    kategori
-  )
+  warna_kategori <- warna_kategori_wisata(kategori)
   
   info <- paste0(
     df$wilayah,
@@ -275,4 +294,56 @@ grafik_komposisi_wilayah <- function(df) {
     warna = warna_kategori,
     hovertext = info
   )
+}
+
+# Grafik komposisi wisatawan per kategori
+grafik_komposisi_wisatawan <- function(df) {
+  
+  if (nrow(df) == 0) {
+    return(
+      grafik_kosong(
+        "Komposisi wisatawan per kategori belum tersedia"
+      )
+    )
+  }
+  
+  df$kategori <- factor(
+    df$kategori,
+    levels = rev(sort(unique(df$kategori)))
+  )
+  
+  df$asal <- factor(
+    df$asal,
+    levels = c("WNI", "WNA")
+  )
+  
+  info <- paste0(
+    df$kategori,
+    "<br>",
+    df$asal,
+    "<br>",
+    angka_id(df$total),
+    " kunjungan",
+    "<br>Proporsi: ",
+    vapply(
+      df$persen,
+      fmt_percent,
+      character(1),
+      digits = 2
+    )
+  )
+  
+  grafik_batang_bertumpuk(
+    label = df$kategori,
+    persen = df$persen,
+    kelompok = df$asal,
+    
+    warna = c(
+      "WNI" = WARNA$primary,
+      "WNA" = WARNA$gold
+    ),
+    
+    hovertext = info
+  ) |>
+    plotly::layout(bargap = 0.45)
 }

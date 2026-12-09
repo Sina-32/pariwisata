@@ -72,6 +72,18 @@ kategori_wisata_server <- function(id, data, selected_year) {
         drop = FALSE
       ]
       
+      # Kategori dengan pertumbuhan positif
+      tumbuh <- t |>
+        dplyr::filter(
+          is.finite(.data$perubahan),
+          .data$perubahan > 0
+        ) |>
+        dplyr::slice_max(
+          order_by = .data$perubahan,
+          n = 1,
+          with_ties = TRUE
+        )
+      
       shiny::div(
         class = "kj-kartu-baris tiga",
         
@@ -80,7 +92,8 @@ kategori_wisata_server <- function(id, data, selected_year) {
           paste(tinggi$kategori, collapse = ", "),
           paste(
             fmt_number(tinggi$total[1]),
-            "kunjungan"
+            "kunjungan |",
+            fmt_percent(tinggi$persen[1])
           ),
           ikon = "arrow-up"
         ),
@@ -90,20 +103,33 @@ kategori_wisata_server <- function(id, data, selected_year) {
           paste(rendah$kategori, collapse = ", "),
           paste(
             fmt_number(rendah$total[1]),
-            "kunjungan"
+            "kunjungan |",
+            fmt_percent(rendah$persen[1])
           ),
           ikon = "arrow-down"
         ),
         
         kartu_angka(
-          "Kontribusi terbesar",
-          fmt_percent(tinggi$persen[1]),
-          if (is.finite(tinggi$persen[1])) {
-            paste(tinggi$kategori, collapse = ", ")
+          "Pertumbuhan tertinggi",
+          
+          if (nrow(tumbuh) > 0) {
+            paste(tumbuh$kategori, collapse = ", ")
           } else {
-            "Total kunjungan tidak memungkinkan perhitungan kontribusi."
+            "Tidak tersedia"
           },
-          ikon = "chart-pie"
+          
+          if (nrow(tumbuh) > 0) {
+            paste(
+              fmt_perubahan(tumbuh$perubahan[1]),
+              "dibanding tahun sebelumnya"
+            )
+          } else if (!any(is.finite(t$perubahan))) {
+            "Data pembanding belum memenuhi ketentuan."
+          } else {
+            "Tidak ada kategori dengan pertumbuhan positif."
+          },
+          
+          ikon = "chart-line"
         )
       )
     })

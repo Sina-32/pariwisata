@@ -101,26 +101,11 @@ tren_server <- function(id, data, selected_year) {
       grafik_garis_bulanan(b)
     })
     
-    # Keterangan statistik di bawah grafik bulanan
+    # Keterangan grafik bulanan
     output$statistik_bulanan <- shiny::renderText({
       
-      b <- bulanan()
-      s <- calc_descriptive(b$total)
+      "Garis putus-putus menunjukkan rata-rata bulanan."
       
-      paste0(
-        "Garis putus-putus menunjukkan rata-rata bulanan. ",
-        "Standar deviasi (sampel): ",
-        
-        if (is.na(s$sd)) {
-          "Tidak tersedia"
-        } else {
-          paste(fmt_number(s$sd, digits = 1), "kunjungan")
-        },
-        
-        ". Bulan yang dihitung: ",
-        s$n,
-        " dari 12 bulan."
-      )
     })
     
     # Tabel rincian data bulanan
@@ -187,14 +172,14 @@ tren_server <- function(id, data, selected_year) {
         kartu_angka(
           "Periode relatif sepi",
           ambil_bulan("Relatif sepi"),
-          "Alternatif waktu untuk menghindari keramaian.",
+          "Bulan dengan jumlah kunjungan relatif rendah.",
           ikon = "calendar-check"
         ),
         
         kartu_angka(
           "Periode relatif ramai",
           ambil_bulan("Relatif ramai"),
-          "Periode dengan kunjungan relatif tinggi.",
+          "Bulan dengan jumlah kunjungan relatif tinggi.",
           ikon = "users"
         )
       )
