@@ -25,6 +25,8 @@ source(file.path("functions", "kategori.R"), local = FALSE, encoding = "UTF-8")
 
 # Modul dimuat sekali agar fungsi UI/server tersedia di app.R.
 module_files <- c(
+  "modules/landing/landing_ui.R",
+  "modules/dashboard/dashboard_ui.R",
   "modules/dashboard/dashboard_ui.R", "modules/dashboard/dashboard_server.R",
   "modules/destinasi/destinasi_ui.R", "modules/destinasi/destinasi_server.R",
   "modules/tren/tren_ui.R", "modules/tren/tren_server.R",
