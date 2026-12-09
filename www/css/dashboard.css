@@ -1194,3 +1194,77 @@ html body .dash-file-head .dash-unduh:hover {
   opacity: 0.7;
   cursor: not-allowed;
 }
+
+
+/* ============================================================
+   19. BAR FILTER DASHBOARD (Kategori Wisata, Tahun, Bulan)
+   ============================================================ */
+
+.year-filter-wrap { margin-left: auto; }
+
+.dash-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 16px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: var(--dash-radius);
+}
+
+@media (max-width: 700px) {
+  .dash-filter-bar { grid-template-columns: 1fr; }
+}
+
+.dash-filter .shiny-input-container {
+  width: 100% !important;
+  margin: 0;
+}
+
+.dash-filter label.control-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+.dash-filter select {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 14px;
+
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--sti-card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%235D4037'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  border: 1px solid var(--sti-line);
+  border-radius: 10px;
+
+  font-size: 14px;
+  color: var(--sti-title);
+  cursor: pointer;
+}
+
+.dash-filter select:focus {
+  outline: none;
+  border-color: var(--sti-secondary);
+  box-shadow: 0 0 0 3px rgba(169, 130, 98, 0.18);
+}
+
+.dash-filter select:disabled {
+  background-color: var(--sti-soft);
+  color: var(--sti-muted);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.dash-ket-filter {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--sti-description);
+}

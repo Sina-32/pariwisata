@@ -68,8 +68,12 @@
   // 4. Kunci / buka pilihan tahun (dikirim dari server)
   if (window.Shiny && window.Shiny.addCustomMessageHandler) {
     window.Shiny.addCustomMessageHandler("kunci_tahun", function (kunci) {
-      var el = document.getElementById("tahun_global");
-      if (el) { el.disabled = kunci; }
+      // Semua filter terkunci sampai ada data
+      ["tahun_global", "tahun_dash", "dashboard-kategori", "dashboard-bulan"]
+        .forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) { el.disabled = kunci; }
+        });
     });
   }
 

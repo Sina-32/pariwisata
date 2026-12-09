@@ -278,21 +278,31 @@ ui <- shiny::fluidPage(
               )
             ),
             
+            # Pada Dashboard, Tahun pindah ke bar filter di halaman itu.
             shiny::div(
-              
-              class = "year-filter",
-              
-              # Terkunci (disabled) sampai ada data yang diunggah
-              htmltools::tagQuery(
-                shiny::selectInput(
-                  "tahun_global",
-                  "Tahun analisis",
-                  choices = "Tidak tersedia",
-                  selected = "Tidak tersedia",
-                  selectize = FALSE,
-                  width = "auto"
+              class = "year-filter-wrap",
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation",
+                  "&& input.main_navigation !== 'dashboard'"
+                ),
+                shiny::div(
+                  
+                  class = "year-filter",
+                  
+                  # Terkunci (disabled) sampai ada data yang diunggah
+                  htmltools::tagQuery(
+                    shiny::selectInput(
+                      "tahun_global",
+                      "Tahun analisis",
+                      choices = "Tidak tersedia",
+                      selected = "Tidak tersedia",
+                      selectize = FALSE,
+                      width = "auto"
+                    )
+                  )$find("select")$addAttrs(disabled = NA)$allTags()
                 )
-              )$find("select")$addAttrs(disabled = NA)$allTags()
+              )
             )
           ),
           
@@ -470,6 +480,38 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
+  # FILTER TAHUN: header (menu lain) dan bar filter Dashboard
+  # Keduanya selalu sama; mengubah salah satu mengubah yang lain.
+  # ----------------------------------------------------------
+  
+  atur_tahun <- function(pilihan, terpilih) {
+    for (id in c("tahun_global", "tahun_dash")) {
+      shiny::updateSelectInput(
+        session, id,
+        choices = pilihan,
+        selected = terpilih
+      )
+    }
+  }
+  
+  shiny::observeEvent(input$tahun_dash, {
+    if (!identical(input$tahun_dash, input$tahun_global)) {
+      shiny::updateSelectInput(
+        session, "tahun_global", selected = input$tahun_dash
+      )
+    }
+  }, ignoreInit = TRUE)
+  
+  shiny::observeEvent(input$tahun_global, {
+    if (!identical(input$tahun_global, input$tahun_dash)) {
+      shiny::updateSelectInput(
+        session, "tahun_dash", selected = input$tahun_global
+      )
+    }
+  }, ignoreInit = TRUE)
+  
+  
+  # ----------------------------------------------------------
   # PROSES UNGGAH FILE
   # ----------------------------------------------------------
   
@@ -534,12 +576,7 @@ server <- function(input, output, session) {
     
     tahun <- sort(unique(hasil$data$tahun))
     
-    shiny::updateSelectInput(
-      session,
-      "tahun_global",
-      choices = as.character(tahun),
-      selected = as.character(max(tahun))
-    )
+    atur_tahun(as.character(tahun), as.character(max(tahun)))
   })
   
   
@@ -634,12 +671,7 @@ server <- function(input, output, session) {
       app_info(NULL)
       upload_error(NULL)
       
-      shiny::updateSelectInput(
-        session,
-        "tahun_global",
-        choices = "Tidak tersedia",
-        selected = "Tidak tersedia"
-      )
+      atur_tahun("Tidak tersedia", "Tidak tersedia")
       
       return()
     }
@@ -654,12 +686,7 @@ server <- function(input, output, session) {
       pilihan <- max(tahun)
     }
     
-    shiny::updateSelectInput(
-      session,
-      "tahun_global",
-      choices = as.character(tahun),
-      selected = as.character(pilihan)
-    )
+    atur_tahun(as.character(tahun), as.character(pilihan))
   }, ignoreInit = TRUE)
   
   

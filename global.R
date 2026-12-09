@@ -21,6 +21,7 @@ source(file.path("functions", "visualization.R"), local = FALSE, encoding = "UTF
 source(file.path("functions", "tampilan_kunjungan.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "data_loader.R"), local = FALSE, encoding = "UTF-8")
 source(file.path("functions", "upload.R"), local = FALSE, encoding = "UTF-8")
+source(file.path("functions", "kategori.R"), local = FALSE, encoding = "UTF-8")
 
 # Modul dimuat sekali agar fungsi UI/server tersedia di app.R.
 module_files <- c(

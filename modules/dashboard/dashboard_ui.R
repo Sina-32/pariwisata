@@ -53,6 +53,55 @@ upload_area_ui <- function() {
   )
 }
 
+# Pilihan terkunci (tidak bisa diklik) sampai ada data yang diunggah.
+FILTER_SEMUA_KATEGORI <- "Semua Kategori"
+FILTER_SEMUA_BULAN <- "Semua"
+
+pilihan_terkunci <- function(id, label, pilihan, terpilih = pilihan[1]) {
+  htmltools::tagQuery(
+    shiny::selectInput(
+      id, label,
+      choices = pilihan, selected = terpilih,
+      selectize = FALSE, width = "100%"
+    )
+  )$find("select")$addAttrs(disabled = NA)$allTags()
+}
+
+# Bar filter: Kategori Wisata, Tahun, dan Bulan.
+# "tahun_dash" tanpa namespace karena disinkronkan di server utama (app.R).
+filter_dashboard_ui <- function(ns) {
+  shiny::div(
+    class = "dash-filter-bar",
+    
+    shiny::div(
+      class = "dash-filter",
+      pilihan_terkunci(ns("kategori"), "Kategori Wisata", FILTER_SEMUA_KATEGORI)
+    ),
+    
+    shiny::div(
+      class = "dash-filter",
+      pilihan_terkunci("tahun_dash", "Tahun", "Tidak tersedia")
+    ),
+    
+    shiny::div(
+      class = "dash-filter",
+      pilihan_terkunci(
+        ns("bulan"), "Bulan",
+        c(
+          stats::setNames(FILTER_SEMUA_BULAN, "Semua Bulan"),
+          stats::setNames(MONTHS_ID, unname(MONTH_LABELS[MONTHS_ID]))
+        ),
+        FILTER_SEMUA_BULAN
+      )
+    ),
+    
+    shiny::textOutput(
+      ns("ket_filter"),
+      container = function(...) shiny::p(class = "dash-ket-filter", ...)
+    )
+  )
+}
+
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
   
@@ -70,7 +119,13 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
-    # 2. Kartu angka
+    # 2. Area unggah
+    upload_area_ui(),
+    
+    # 3. Filter Kategori Wisata, Tahun, dan Bulan
+    filter_dashboard_ui(ns),
+    
+    # 4. Kartu angka
     shiny::div(
       class = "dash-kpi-row",
       kartu_kpi("Total Kunjungan", "users", "total_visits"),
@@ -78,10 +133,21 @@ dashboard_ui <- function(id) {
       kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count")
     ),
     
-    # 4. Area unggah
-    upload_area_ui(),
+    # 5. Tabel rekapitulasi per destinasi
+    shiny::div(
+      class = "dash-section dash-section-aksi",
+      shiny::div(
+        shiny::h4("Rekapitulasi per Destinasi"),
+        shiny::textOutput(
+          ns("ket_rekap"),
+          container = function(...) shiny::p(class = "dash-panel-desc", ...)
+        )
+      ),
+      shiny::uiOutput(ns("aksi_rekap"))
+    ),
+    shiny::uiOutput(ns("panel_rekap")),
     
-    # 5. Tabel data yang diunggah
+    # 6. Tabel data yang diunggah (lengkap, per bulan)
     shiny::div(
       class = "dash-section",
       shiny::h4("Data yang Diunggah"),
