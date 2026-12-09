@@ -14,19 +14,19 @@ APP_FONT <- "Lato"
 JUDUL_SUMBU_DEFAULT <- "Jumlah kunjungan tercatat"
 
 WARNA <- list(
-  primary     = "#795548",
-  secondary   = "#A98262",
-  success     = "#8C735B",
-  muted       = "#8A7A6E",
+  primary     = "#5B2C12",
+  secondary   = "#8E5B3A",
+  success     = "#5E7A4B",
+  muted       = "#77706B",
   card        = "#FFFFFF",
-  description = "#6F5F54",
-  title       = "#3E2723",
-  grid        = "#EFE6DD",
-  axis        = "#5B4A3F",
-  gold        = "#C9A66B",
-  brown       = "#5D4037",
-  beige       = "#D7C4B2",
-  dark_gold   = "#B8860B"
+  description = "#5C524B",
+  title       = "#3E1E0C",
+  grid        = "#EEEEEE",
+  axis        = "#4A3426",
+  gold        = "#C8963E",
+  brown       = "#44210D",
+  beige       = "#D9C3A5",
+  dark_gold   = "#A8742A"
 )
 
 UKURAN <- list(
@@ -40,8 +40,8 @@ UKURAN <- list(
 )
 
 PALET_UTAMA <- unlist(WARNA[c(
-  "primary", "gold", "secondary", "brown",
-  "beige", "success", "dark_gold", "title"
+  "primary", "gold", "success", "secondary",
+  "dark_gold", "beige", "brown", "title"
 )], use.names = FALSE)
 
 # ============================================================

@@ -403,7 +403,7 @@ peluang_server <- function(id, data, selected_year) {
         options = list(
           pageLength = 10,
           scrollX = TRUE,
-          order = list(),
+          ordering = FALSE,
           language = list(zeroRecords = "Tidak ada data")
         )
       )
@@ -669,7 +669,7 @@ peluang_server <- function(id, data, selected_year) {
           ),
           check.names = FALSE
         ),
-        options = list(pageLength = 5, scrollX = TRUE)
+        options = list(pageLength = 5, scrollX = TRUE, ordering = FALSE)
       )
     })
     
