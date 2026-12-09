@@ -20,8 +20,8 @@ app_theme <- bslib::bs_theme(
   secondary = WARNA$secondary,
   success = WARNA$success,
   
-  bg = "#FAF8F5",
-  fg = "#352820"
+  bg = "#FFFFFF",
+  fg = "#2B1A10"
 )
 
 
@@ -218,6 +218,19 @@ ui <- shiny::fluidPage(
           "Peluang Pengembangan",
           "peluang",
           "lightbulb"
+        ),
+        
+        # Informasi aplikasi
+        shiny::div(
+          class = "menu-label",
+          "INFORMASI"
+        ),
+        
+        # Tentang
+        menu_item(
+          "Tentang",
+          "tentang",
+          "circle-info"
         )
       ),
       
@@ -316,7 +329,8 @@ ui <- shiny::fluidPage(
             condition = paste(
               "!output.data_ready",
               "&& input.main_navigation",
-              "&& input.main_navigation !== 'dashboard'"
+              "&& input.main_navigation !== 'dashboard'",
+              "&& input.main_navigation !== 'tentang'"
             ),
             
             shiny::div(
@@ -380,6 +394,11 @@ ui <- shiny::fluidPage(
             shiny::tabPanelBody(
               "peluang",
               peluang_ui("peluang")
+            ),
+            
+            shiny::tabPanelBody(
+              "tentang",
+              tentang_ui("tentang")
             )
           ),
           
@@ -422,7 +441,8 @@ server <- function(input, output, session) {
     "kategori",
     "wilayah",
     "destinasi",
-    "peluang"
+    "peluang",
+    "tentang"
   )
   
   lapply(daftar_menu, function(menu) {
@@ -461,7 +481,9 @@ server <- function(input, output, session) {
       
       destinasi = "Analisis Destinasi",
       
-      peluang = "Peluang Pengembangan"
+      peluang = "Peluang Pengembangan",
+      
+      tentang = "Tentang"
     )
   })
   

@@ -178,9 +178,10 @@
 .layout-app:has(.tab-pane.active[data-value="kategori"]) #nav_kategori,
 .layout-app:has(.tab-pane.active[data-value="wilayah"]) #nav_wilayah,
 .layout-app:has(.tab-pane.active[data-value="destinasi"]) #nav_destinasi,
-.layout-app:has(.tab-pane.active[data-value="peluang"]) #nav_peluang {
-    background: var(--sti-active) !important;
-    color: var(--sti-primary) !important;
+.layout-app:has(.tab-pane.active[data-value="peluang"]) #nav_peluang,
+.layout-app:has(.tab-pane.active[data-value="tentang"]) #nav_tentang {
+    background: var(--sti-primary) !important;
+    color: #FFFFFF !important;
     font-weight: 600;
 }
 
@@ -193,8 +194,9 @@
 .layout-app:has(.tab-pane.active[data-value="kategori"]) #nav_kategori :is(i, svg),
 .layout-app:has(.tab-pane.active[data-value="wilayah"]) #nav_wilayah :is(i, svg),
 .layout-app:has(.tab-pane.active[data-value="destinasi"]) #nav_destinasi :is(i, svg),
-.layout-app:has(.tab-pane.active[data-value="peluang"]) #nav_peluang :is(i, svg) {
-    color: var(--sti-primary);
+.layout-app:has(.tab-pane.active[data-value="peluang"]) #nav_peluang :is(i, svg),
+.layout-app:has(.tab-pane.active[data-value="tentang"]) #nav_tentang :is(i, svg) {
+    color: #FFFFFF;
 }
 
 
@@ -442,4 +444,11 @@
     .layout-app > .bslib-sidebar-layout {
         margin-bottom: 0 !important;
     }
+}
+
+
+/* 12. Halaman Tentang: filter tahun tidak relevan, jadi disembunyikan */
+
+.layout-app:has(.tab-pane.active[data-value="tentang"]) .page-header .year-filter {
+    display: none;
 }

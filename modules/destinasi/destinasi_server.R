@@ -333,6 +333,12 @@ destinasi_server <- function(id, data, selected_year) {
     # Data dari loader lama yang masih bernama "kapanewon" tetap diterima.
     data_wilayah <- shiny::reactive(normalisasi_data_wilayah(data()))
 
+    # Kata kunci pada kolom cari tabel ("" bila belum ada)
+    kata_cari <- function() {
+      k <- input$table_search
+      if (is.null(k)) "" else k
+    }
+
     # Total tahunan semua destinasi (seluruh tahun)
     annual <- shiny::reactive(dest_annual(data_wilayah()))
 
@@ -362,13 +368,11 @@ destinasi_server <- function(id, data, selected_year) {
       d <- selected_data()
       
       for (pair in list(
-        c("category_filter", "kategori"),
-        c("area_filter", "wilayah")
+        c("category_filter", "kategori", "Semua kategori"),
+        c("area_filter", "wilayah", "Semua wilayah")
       )) {
-        pilihan <- c(
-          "Semua",
-          sort(unique(stats::na.omit(as.character(d[[pair[2]]]))))
-        )
+        nilai <- sort(unique(stats::na.omit(as.character(d[[pair[2]]]))))
+        pilihan <- c(stats::setNames("Semua", pair[3]), stats::setNames(nilai, nilai))
         lama <- shiny::isolate(input[[pair[1]]])
         
         shiny::updateSelectInput(
@@ -378,6 +382,12 @@ destinasi_server <- function(id, data, selected_year) {
           selected = if (length(lama) && lama %in% pilihan) lama else "Semua"
         )
       }
+    })
+    
+    # Tautan "Atur ulang" mengembalikan kedua filter ke "Semua"
+    shiny::observeEvent(input$reset_filter, {
+      shiny::updateSelectInput(session, "category_filter", selected = "Semua")
+      shiny::updateSelectInput(session, "area_filter", selected = "Semua")
     })
     
     
@@ -551,15 +561,25 @@ destinasi_server <- function(id, data, selected_year) {
         options = list(
           pageLength = 10,
           scrollX = TRUE,
-          dom = "ftip",
-          order = list(),
+          # Kotak cari bawaan DT dimatikan (dom tanpa "f"); pencarian
+          # memakai kolom cari di bilah filter. Urutan tabel tetap
+          # berdasarkan peringkat, jadi tanpa panah urut di header.
+          dom = "tip",
+          ordering = FALSE,
+          search = list(search = shiny::isolate(kata_cari())),
           language = list(
-            search = "Cari destinasi:",
             zeroRecords = "Tidak ada destinasi yang cocok"
           )
         )
       )
     })
+    
+    # Kolom cari di bilah filter diteruskan ke pencarian DataTables
+    tabel_proxy <- DT::dataTableProxy("destination_table")
+    
+    shiny::observeEvent(input$table_search, {
+      DT::updateSearch(tabel_proxy, keywords = list(global = kata_cari()))
+    }, ignoreInit = TRUE)
     
     # Klik baris tabel membuka detail destinasi
     shiny::observeEvent(input$destination_table_rows_selected, {
