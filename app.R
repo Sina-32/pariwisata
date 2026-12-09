@@ -167,6 +167,12 @@ ui <- shiny::fluidPage(
     shiny::tags$link(
       rel = "stylesheet",
       type = "text/css",
+      href = "css/landing.css"
+    ),
+
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
       href = "css/tabel.css"
     ),
     
@@ -274,11 +280,25 @@ ui <- shiny::fluidPage(
     shiny::tags$title(APP_TITLE)
   ),
   
-  shiny::div(
+  # Halaman landing
+  shiny::conditionalPanel(
+    condition = "!output.masuk_aplikasi",
     
-    class = "layout-app",
+    shiny::div(
+      class = "landing-page-scroll",
+      landing_ui()
+    )
+  ),
+  
+  # Halaman analisis
+  shiny::conditionalPanel(
+    condition = "output.masuk_aplikasi",
     
-    bslib::layout_sidebar(
+    shiny::div(
+      
+      class = "layout-app",
+      
+      bslib::layout_sidebar(
       
       fillable = FALSE,
       
@@ -393,6 +413,12 @@ ui <- shiny::fluidPage(
           "Tentang",
           "tentang",
           "circle-info"
+        ),
+        
+        menu_item(
+          "Kembali ke Beranda",
+          "beranda",
+          "home"
         )
       ),
       
@@ -410,7 +436,7 @@ ui <- shiny::fluidPage(
           
           
           # --------------------------------------------------
-          # KEPALA HALAMAN: judul Dashboard (halaman lain tanpa judul)
+          # KEPALA HALAMAN: Banner dan Filter Dataset
           # --------------------------------------------------
           
           shiny::conditionalPanel(
@@ -422,34 +448,17 @@ ui <- shiny::fluidPage(
             
             shiny::div(
               
-              class = "page-header",
+              class = "dashboard-header-wrap",
               
-              shiny::div(
-                
-                class = "page-header-teks",
-                
-                shiny::div(
-                  class = "kj-halaman",
-                  shiny::h3("Dashboard"),
-                  shiny::p(
-                    class = "kj-sub",
-                    paste(
-                      "Ringkasan kunjungan wisatawan dan data",
-                      "yang dipakai seluruh menu."
-                    )
-                  )
-                )
-              ),
+              dashboard_banner_ui(),
               
-              # Filter dataset (Wilayah + Tahun) dipindahkan ke sini oleh JS
-              # (pindahFilter) saat Dashboard aktif: pojok kanan atas kepala halaman.
+              # Filter dataset (Wilayah + Tahun)
               shiny::div(
                 id = "slot-filter-header",
-                class = "page-header-filter"
+                class = "page-header-filter dashboard-header-filter"
               )
             )
           ),
-          
           
           # --------------------------------------------------
           # DASHBOARD BAGIAN ATAS: Hero + Unggah file
@@ -581,6 +590,7 @@ ui <- shiny::fluidPage(
         )
       )
     )
+    )
   )
 )
 
@@ -590,6 +600,55 @@ ui <- shiny::fluidPage(
 # ============================================================
 
 server <- function(input, output, session) {
+
+  # ----------------------------------------------------------
+  # NAVIGASI LANDING PAGE
+  # ----------------------------------------------------------
+  
+  masuk_aplikasi <- shiny::reactiveVal(FALSE)
+  
+  output$masuk_aplikasi <- shiny::reactive(
+    masuk_aplikasi()
+  )
+  
+  shiny::outputOptions(
+    output,
+    "masuk_aplikasi",
+    suspendWhenHidden = FALSE
+  )
+  
+  # Tombol menuju Dashboard
+  tombol_landing <- c(
+    "landing_dashboard",
+    "landing_explore",
+    "landing_bottom"
+  )
+  
+  lapply(tombol_landing, function(id) {
+    
+    shiny::observeEvent(
+      input[[id]],
+      {
+        shiny::updateTabsetPanel(
+          session,
+          "main_navigation",
+          selected = "dashboard"
+        )
+        
+        masuk_aplikasi(TRUE)
+      },
+      ignoreInit = TRUE
+    )
+  })
+  
+  # Kembali ke landing page
+  shiny::observeEvent(
+    input$nav_beranda,
+    {
+      masuk_aplikasi(FALSE)
+    },
+    ignoreInit = TRUE
+  )
   
   # ----------------------------------------------------------
   # NAVIGASI SIDEBAR
