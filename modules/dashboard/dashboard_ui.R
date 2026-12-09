@@ -79,133 +79,45 @@ pilihan_terkunci <- function(id, label, pilihan, terpilih = pilihan[1]) {
 # dan dibuat oleh filter_global_ui() di app.R, jadi tidak ada lagi
 # filter_dashboard_ui() di file ini.
 
+# Banner halaman Dashboard
 
-# Gaya hero banner. Ditaruh di sini agar hero tetap rapi walau
-# dashboard.css berubah saat merge. Gambar: www/img/hero-borobudur.jpg
-dashboard_hero_css <- "
-html body .dash-hero {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-height: 300px;
-  margin: 0 0 16px;
-  overflow: hidden;
-  background: #FFFFFF;
-  border: 1px solid #D9C2AF;
-  border-radius: 24px;
-}
-html body .dash-hero .dash-hero-teks {
-  position: relative;
-  z-index: 1;
-  flex: 0 0 50%;
-  max-width: 50%;
-  padding: 32px 36px;
-}
-html body .dash-hero .dash-hero-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #5B2C12;
-}
-html body .dash-hero .dash-hero-eyebrow::after {
-  content: '';
-  flex: 0 0 64px;
-  height: 2px;
-  background: #5B2C12;
-}
-html body .dash-hero .dash-hero-judul {
-  margin: 0 0 14px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-size: clamp(30px, 3.6vw, 46px);
-  font-weight: 700;
-  line-height: 1.08;
-  color: #5B2C12;
-}
-html body .dash-hero .dash-hero-deskripsi {
-  max-width: 440px;
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.55;
-  color: #2B1A10;
-}
-html body .dash-hero .dash-hero-foto {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 56%;
-  background-image: url('img/hero-borobudur.jpg');
-  background-size: cover;
-  background-position: center;
-  clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
-}
-@media (max-width: 800px) {
-  html body .dash-hero {
-    flex-direction: column;
-    align-items: stretch;
-    min-height: 0;
-  }
-  html body .dash-hero .dash-hero-teks {
-    flex: none;
-    max-width: none;
-    padding: 24px 22px 18px;
-  }
-  html body .dash-hero .dash-hero-foto {
-    position: static;
-    width: 100%;
-    height: 190px;
-    clip-path: none;
-  }
-}
-"
-
-# Hero banner dashboard (dipanggil di dashboard_ui, tepat di bawah judul).
-# Gambar: www/img/hero-borobudur.jpg (ganti file ini untuk foto lain).
-dashboard_hero_ui <- function() {
-  shiny::tagList(
-    shiny::tags$style(shiny::HTML(dashboard_hero_css)),
+dashboard_banner_ui <- function() {
+  
+  shiny::div(
+    class = "dash-banner",
     
     shiny::div(
-      class = "dash-hero",
+      class = "dash-banner-content",
       
       shiny::div(
-        class = "dash-hero-teks",
-        shiny::div(class = "dash-hero-eyebrow", "Pariwisata Analytics"),
-        shiny::h2(class = "dash-hero-judul", "Analisis Destinasi Wisata"),
-        shiny::p(
-          class = "dash-hero-deskripsi",
-          paste(
-            "Unggah dataset kunjungan wisatawan (Excel atau CSV)",
-            "untuk melihat ringkasan, tren, dan perbandingan destinasi di semua menu.",
-            "Data akan tampil setelah dataset dimuat."
-          )
-        )
+        class = "dash-banner-label",
+        "ANALITIK PARIWISATA NUSANTARA"
       ),
       
-      shiny::div(
-        class = "dash-hero-foto",
-        role = "img",
-        `aria-label` = "Stupa Candi Borobudur"
+      shiny::h2(
+        class = "dash-banner-title",
+        "Dashboard"
+      ),
+      
+      shiny::p(
+        class = "dash-banner-description",
+        paste(
+          "Ringkasan kunjungan wisatawan dan data",
+          "yang dipakai seluruh menu."
+        )
       )
     )
   )
 }
 
+# Bagian atas Dashboard: banner + area unggah.
+# Banner ditampilkan melalui kepala halaman di app.R.
 
-# Bagian atas Dashboard: hero + area unggah. Dipanggil di app.R, tepat
-# sebelum filter_global_ui(), dan hanya tampil di halaman Dashboard.
 dashboard_atas_ui <- function() {
   shiny::tagList(
-    dashboard_hero_ui(),
     upload_area_ui()
   )
 }
-
 
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
@@ -224,7 +136,7 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
-    # Hero + unggah + filter ada di app.R (lihat dashboard_atas_ui()).
+    # Banner + unggah + filter ada di app.R.
     
     # Gaya khusus tabel rekapitulasi
     shiny::tags$style(shiny::HTML("

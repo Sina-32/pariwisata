@@ -412,11 +412,15 @@
 @media (min-width: 900px) {
 
     .layout-app > .bslib-sidebar-layout {
+        position: relative;
+
         height: 100vh;
         height: 100dvh;
         min-height: 0;
         overflow: hidden;
     }
+
+    /* Sidebar */
 
     .layout-app .bslib-sidebar-layout > .sidebar {
         height: 100%;
@@ -424,15 +428,50 @@
         overflow-y: auto;
     }
 
+    /* Konten utama */
+
     .layout-app .bslib-sidebar-layout > .main {
         min-width: 0;
         min-height: 0;
         overflow-y: auto;
         overscroll-behavior-y: contain;
     }
-}
 
-@media (min-width: 900px) {
+    /* Hamburger ketika sidebar terbuka */
+
+    .layout-app .bslib-sidebar-layout:not(.sidebar-collapsed) > .collapse-toggle {
+        position: absolute;
+        top: 16px;
+        left: 206px !important;
+        right: auto !important;
+
+        transform: none !important;
+        margin: 0;
+
+        z-index: 1050;
+    }
+
+    /* Hamburger ketika sidebar tertutup */
+
+    .layout-app .bslib-sidebar-layout.sidebar-collapsed > .collapse-toggle {
+        position: absolute;
+        top: 16px;
+        left: 8px !important;
+        right: auto !important;
+
+        transform: none !important;
+        margin: 0;
+
+        z-index: 1050;
+    }
+
+    /* Ruang hamburger ketika sidebar tertutup */
+
+    .layout-app .bslib-sidebar-layout.sidebar-collapsed > .main {
+        padding-top: 48px;
+    }
+
+    /* Pengaturan halaman */
 
     html,
     body {
@@ -447,8 +486,106 @@
 }
 
 
+/* Sembunyikan scrollbar sidebar dan konten utama */
+
+.layout-app .bslib-sidebar-layout > .sidebar,
+.layout-app .bslib-sidebar-layout > .main {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.layout-app .bslib-sidebar-layout > .sidebar::-webkit-scrollbar,
+.layout-app .bslib-sidebar-layout > .main::-webkit-scrollbar {
+    display: none;
+}
+
+/* 18. Identitas sidebar tetap saat scroll */
+
+@media (min-width: 900px) {
+
+    .layout-app .sidebar-brand {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+
+        background: var(--sti-card);
+        padding-top: 12px;
+        padding-bottom: 20px;
+    }
+
+    .layout-app .bslib-sidebar-layout > .collapse-toggle {
+        z-index: 20;
+    }
+}
+
 /* 12. Halaman Tentang: filter tahun tidak relevan, jadi disembunyikan */
 
 .layout-app:has(.tab-pane.active[data-value="tentang"]) .page-header .year-filter {
     display: none;
+}
+
+/* ============================================================
+   SIDEBAR ADAPTIF - DESKTOP
+   ============================================================ */
+
+@media (min-width: 900px) {
+
+    /* Posisi vertikal konten utama */
+
+    .layout-app .bslib-sidebar-layout > .main {
+        padding-top: 0 !important;
+    }
+    /* Kontainer sidebar */
+
+    .layout-app .sidebar-content {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+
+        min-height: 0;
+        box-sizing: border-box;
+
+        gap: 8px !important;
+        padding-top: 16px !important;
+        padding-bottom: 12px !important;
+    }
+
+    /* Identitas aplikasi */
+
+    .layout-app .sidebar-brand {
+      padding-top: 0;
+      padding-right: 30px;
+      padding-bottom: 14px;
+      margin-bottom: 12px;
+  }
+
+    /* Label menu */
+
+    .layout-app .menu-label {
+        margin: 4px 10px 6px;
+    }
+
+    /* Menu navigasi */
+
+    .layout-app .sidebar .menu-item,
+    .layout-app .sidebar .menu-grup {
+        min-height: 42px;
+        padding: 10px;
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    /* Kontainer submenu */
+
+    .layout-app .menu-grup-container {
+        margin: 0;
+    }
+
+    /* Submenu */
+
+    .layout-app .submenu {
+        gap: 3px;
+        margin-top: 3px;
+        margin-bottom: 0;
+    }
 }
