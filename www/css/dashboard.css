@@ -1075,3 +1075,88 @@ html body .dash-file-head .dash-unduh:hover {
   background: var(--dash-tint);
   color: var(--sti-brown);
 }
+
+
+/* ============================================================
+   17. KEPALA HALAMAN: breadcrumb di kiri, filter tahun di kanan
+   (blok ini hanya menambah aturan baru; tidak mengubah blok lain)
+   ============================================================ */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+
+  margin: 0 0 12px;
+}
+
+/* Breadcrumb tanpa garis bawah supaya sejajar dengan filter */
+.page-header .page-navigation {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+/* Filter tahun: label dan pilihan dalam satu baris, tanpa kotak pembungkus */
+.page-header .year-filter {
+  flex: 0 0 auto;
+}
+
+.page-header .year-filter .shiny-input-container.form-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  width: auto;
+  max-width: none;
+  margin: 0;
+}
+
+.page-header .year-filter label.control-label {
+  margin: 0;
+
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sti-description);
+  white-space: nowrap;
+}
+
+.page-header .year-filter .shiny-input-container > div {
+  min-width: 112px;
+}
+
+.page-header .year-filter .form-select {
+  width: 100%;
+}
+
+.page-header .year-filter .form-select,
+.page-header .year-filter .selectize-input {
+  min-height: 38px;
+  padding: 6px 12px;
+
+  background-color: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 10px;
+  box-shadow: none;
+
+  font-size: 14px;
+  color: var(--sti-title);
+}
+
+.page-header .year-filter .form-select:focus,
+.page-header .year-filter .selectize-input.focus {
+  border-color: var(--sti-secondary);
+  box-shadow: 0 0 0 3px rgba(169, 130, 98, 0.18);
+}
+
+/* Tiga kartu tetap tiga kolom di layar lebar (sebelumnya 5 kolom) */
+@media (min-width: 1400px) {
+  .dash-kpi-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
