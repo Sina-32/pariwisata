@@ -4,7 +4,7 @@
 
 :root {
   --dash-tint: #F7F7F7;
-  --dash-tint-line: #D4D4D4;
+  --dash-tint-line: #D9C2AF;
   --dash-radius: 16px;
 }
 
@@ -169,7 +169,7 @@
   padding: 20px 24px;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--dash-radius);
 }
 
@@ -230,7 +230,7 @@
   margin-bottom: 16px;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--dash-radius);
 }
 
@@ -274,7 +274,7 @@
   padding: 20px;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: 20px;
 }
 
@@ -399,7 +399,7 @@
   max-height: 260px;
   overflow-y: auto;
 
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: 14px;
 }
 
@@ -1225,7 +1225,7 @@ html body .dash-file-head .dash-unduh:hover {
   margin-bottom: 16px;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--dash-radius);
 }
 
@@ -1413,7 +1413,7 @@ html body .dash-rekap .dash-rekap-unduh:hover {
   overflow: hidden;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: 24px;
 }
 

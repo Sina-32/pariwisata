@@ -110,7 +110,7 @@ body {
   margin-bottom: 14px;
 
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--sti-radius);
 }
 
@@ -275,7 +275,7 @@ body {
 .tab-content .html-widget,
 .tab-content .shiny-plot-output {
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--sti-radius);
   padding: 0;
   overflow: hidden;
@@ -557,7 +557,7 @@ body {
 
 .kj-panel {
   background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  border: 1px solid var(--sti-border-card);
   border-radius: 12px;
 
   padding: 16px;
