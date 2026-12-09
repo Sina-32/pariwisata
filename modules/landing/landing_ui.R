@@ -211,8 +211,8 @@ landing_ui <- function() {
           "02",
           "Sesuaikan cakupan analisis",
           paste(
-            "Pilih cakupan wilayah, tahun, dan filter",
-            "sesuai data dan pilihan yang tersedia."
+            "Pilih tahun data yang ingin dianalisis,",
+            "lalu gunakan filter yang tersedia."
           )
         ),
         
