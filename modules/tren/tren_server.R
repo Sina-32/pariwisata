@@ -111,32 +111,6 @@ tren_server <- function(id, data, selected_year) {
       )
     })
     
-    # Tabel rincian data bulanan
-    output$tabel_bulanan <- DT::renderDT({
-      b <- bulanan()
-      
-      tabel <- data.frame(
-        
-        "Bulan" = unname(
-          MONTH_LABELS[as.character(b$bulan)]
-        ),
-        
-        "Jumlah kunjungan" = vapply(
-          b$total,
-          fmt_number,
-          character(1)
-        ),
-        
-        "Perubahan bulanan" = fmt_perubahan(
-          hitung_perubahan_bulanan(b)
-        ),
-        
-        check.names = FALSE
-      )
-      
-      tabel_interaktif(tabel)
-    })
-    
     # Rekomendasi periode kunjungan
     output$rekomendasi <- shiny::renderUI({
       b <- bulanan()
