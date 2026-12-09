@@ -31,12 +31,19 @@ profil_wisatawan_ui <- function(id) {
           ns("grafik_bulanan"),
           height = "340px"
         ),
+          
+          shiny::div(
+            class = "kj-catatan-grafik",
+            paste(
+              "Arahkan kursor pada batang untuk melihat",
+              "jumlah dan persentase kunjungan.",
+              "Persentase tidak tersedia jika data salah satu",
+              "kelompok kosong atau total bulanan bernilai nol."
+            )
+          )
+        ),
         
-        shiny::div(
-          class = "kj-catatan-grafik",
-          "Grafik menampilkan perbandingan WNI dan WNA berdasarkan data bulan yang tersedia."
-        )
-      ),
+        # Komposisi wisatawan
       
       # Komposisi wisatawan
       shiny::div(
@@ -45,6 +52,33 @@ profil_wisatawan_ui <- function(id) {
         shiny::h4("Komposisi Wisatawan"),
         
         shiny::uiOutput(ns("komposisi"))
+      ),
+      
+      # Komposisi wisatawan berdasarkan kategori
+      shiny::div(
+        class = "kj-panel",
+        
+        shiny::h4(
+          "Komposisi Wisatawan per Kategori"
+        ),
+        
+        shiny::p(
+          class = "kj-sub",
+          paste(
+            "Perbandingan proporsi kunjungan WNI",
+            "dan WNA pada setiap kategori wisata."
+          )
+        ),
+        
+        shiny::uiOutput(ns("komposisi_kategori")),
+        
+        shiny::p(
+          class = "kj-catatan",
+          paste(
+            "Persentase dihitung berdasarkan",
+            "total kunjungan masing-masing kategori."
+          )
+        )
       ),
       
       # Catatan kualitas data
