@@ -33,7 +33,6 @@ pel_unit_tahun <- function(data) {
     key = character(),
     key_year = character()
   )
-  )
 
   kosong_destinasi <- tibble::tibble(
     tahun = integer(), destinasi = character(), wilayah = character(),
