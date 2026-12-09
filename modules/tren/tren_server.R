@@ -1,4 +1,3 @@
-
 tren_server <- function(id, data, selected_year) {
   shiny::moduleServer(id, function(input, output, session) {
     
@@ -7,10 +6,14 @@ tren_server <- function(id, data, selected_year) {
       monthly_totals(data(), selected_year())
     )
     
+    # Statistik deskriptif bulanan
+    statistik <- shiny::reactive(
+      calc_descriptive(bulanan()$total)
+    )
+    
     tahunan <- shiny::reactive(
       total_per_tahun(data())
     )
-    
     
     # Nama bulan dan nilai bulan tertinggi/terendah
     bulan_ekstrem <- function(b, fungsi) {
@@ -36,16 +39,11 @@ tren_server <- function(id, data, selected_year) {
       )
     }
     
-    
     # Empat kartu statistik
     output$kartu <- shiny::renderUI({
-      
       b <- bulanan()
-      
-      s <- calc_descriptive(b$total)
-      
+      s <- statistik()
       tinggi <- bulan_ekstrem(b, which.max)
-      
       rendah <- bulan_ekstrem(b, which.min)
       
       shiny::div(
@@ -84,10 +82,8 @@ tren_server <- function(id, data, selected_year) {
       )
     })
     
-    
     # Grafik garis bulanan
     output$grafik_bulanan <- plotly::renderPlotly({
-      
       b <- bulanan()
       
       if (all(is.na(b$total))) {
@@ -97,22 +93,20 @@ tren_server <- function(id, data, selected_year) {
           )
         )
       }
-      
-      grafik_garis_bulanan(b)
+      grafik_garis_bulanan(
+        b,
+        rata = statistik()$mean
+      )
     })
     
     # Keterangan grafik bulanan
     output$statistik_bulanan <- shiny::renderText({
-      
       "Garis putus-putus menunjukkan rata-rata bulanan."
-      
     })
     
     # Tabel rincian data bulanan
     output$tabel_bulanan <- DT::renderDT({
-      
       b <- bulanan()
-      
       tabel <- data.frame(
         
         "Bulan" = unname(
@@ -137,7 +131,6 @@ tren_server <- function(id, data, selected_year) {
     
     # Rekomendasi periode kunjungan
     output$rekomendasi <- shiny::renderUI({
-      
       b <- bulanan()
       
       periode <- klasifikasi_periode(b)
@@ -156,7 +149,6 @@ tren_server <- function(id, data, selected_year) {
       )
       
       ambil_bulan <- function(status) {
-        
         bulan <- nama_bulan[which(periode == status)]
         
         if (length(bulan) == 0) {
@@ -187,7 +179,6 @@ tren_server <- function(id, data, selected_year) {
     
     # Grafik batang total per tahun
     output$grafik_tahunan <- plotly::renderPlotly({
-      
       t <- tahunan()
       
       if (nrow(t) == 0) {
@@ -204,22 +195,18 @@ tren_server <- function(id, data, selected_year) {
       )
     })
     
-    
     # Perubahan tahun terpilih dibanding tahun sebelumnya
     output$perubahan <- shiny::renderUI({
-      
       th <- selected_year()
       
       if (is.na(th)) return(NULL)
       
       t <- tahunan()
-      
       i <- which(t$tahun == th)
       
       syarat <- cek_sebanding(data(), th)
       
       if (length(i) == 0 || is.na(t$perubahan[i])) {
-        
         pesan <- if (syarat$catatan == "") {
           "Perubahan belum dapat dihitung."
         } else {
@@ -237,7 +224,6 @@ tren_server <- function(id, data, selected_year) {
       x <- t$perubahan[i]
       
       shiny::tagList(
-        
         shiny::p(
           class = "kj-catatan",
           paste(
@@ -263,10 +249,8 @@ tren_server <- function(id, data, selected_year) {
       )
     })
     
-    
     # Catatan singkat kelengkapan data
     output$catatan_data <- shiny::renderText({
-      
       b <- bulanan()
       
       paste0(

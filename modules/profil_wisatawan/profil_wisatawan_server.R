@@ -171,26 +171,9 @@ profil_wisatawan_server <- function(id, data, selected_year) {
     # Komposisi wisatawan berdasarkan kategori
     output$komposisi_kategori <- plotly::renderPlotly({
       
-      d <- d_tahun()
-      
-      df <- d |>
-        dplyr::filter(
-          !is.na(.data$kategori),
-          .data$asal %in% c("WNI", "WNA")
-        ) |>
-        dplyr::group_by(.data$kategori) |>
-        dplyr::group_modify(
-          ~ ringkas_kelompok(.x, "asal")
-        ) |>
-        dplyr::filter(
-          dplyr::n() == 2,
-          all(is.finite(.data$persen)),
-          all(.data$persen >= 0),
-          abs(sum(.data$persen) - 100) < 0.01
-        ) |>
-        dplyr::ungroup()
-      
-      grafik_komposisi_wisatawan(df)
+      grafik_komposisi_wisatawan(
+        ringkas_komposisi_wisatawan(d_tahun())
+      )
     })
     
     # Catatan kelengkapan data

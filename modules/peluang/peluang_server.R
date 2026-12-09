@@ -86,7 +86,10 @@ pel_grup <- function(data, a, y, g) {
     semua_lengkap <- all(t$lengkap)
     persen <- rep(NA_real_, nrow(t))
     if (semua_lengkap && length(valid_total) > 0L && sum(valid_total) > 0) {
-      persen <- 100 * t$total / sum(valid_total)
+      persen <- hitung_persentase(
+        t$total,
+        na.rm = FALSE
+      )
     }
 
     return(list(
@@ -721,7 +724,9 @@ peluang_server <- function(id, data, selected_year) {
         rendah <- dest_bulan_ekstrem(m, min)
         tab_valid <- tab[tab$lengkap & !is.na(tab$total), , drop = FALSE]
         tab_valid <- tab_valid[order(-tab_valid$total, tab_valid$destinasi, tab_valid$wilayah), , drop = FALSE]
-        tab_valid$peringkat <- dplyr::min_rank(dplyr::desc(tab_valid$total))
+        tab_valid$peringkat <- hitung_peringkat(
+          tab_valid$total
+        )
         peringkat <- tab_valid$peringkat[match(p$target[1], tab_valid$key)]
         if (length(peringkat) == 0L || is.na(peringkat)) peringkat <- NA_integer_
         
