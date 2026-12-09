@@ -53,6 +53,34 @@ upload_area_ui <- function() {
   )
 }
 
+# Hero banner dashboard (dipanggil di dashboard_ui, tepat di bawah judul).
+# Gambar: www/img/hero-borobudur.jpg (ganti file ini untuk foto lain).
+dashboard_hero_ui <- function() {
+  shiny::div(
+    class = "dash-hero",
+    
+    shiny::div(
+      class = "dash-hero-teks",
+      shiny::div(class = "dash-hero-eyebrow", "Pariwisata Analytics"),
+      shiny::h2(class = "dash-hero-judul", "Jelajahi Keindahan Indonesia"),
+      shiny::p(
+        class = "dash-hero-deskripsi",
+        paste(
+          "Temukan destinasi wisata terbaik, pengalaman budaya yang",
+          "autentik, dan petualangan tak terlupakan di berbagai penjuru",
+          "nusantara."
+        )
+      )
+    ),
+    
+    shiny::div(
+      class = "dash-hero-foto",
+      role = "img",
+      `aria-label` = "Stupa Candi Borobudur"
+    )
+  )
+}
+
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
   
@@ -69,6 +97,9 @@ dashboard_ui <- function(id) {
   }
   
   shiny::tagList(
+    
+    # Hero banner (di bawah judul "Dashboard", di atas kartu angka)
+    dashboard_hero_ui(),
     
     # 2. Kartu angka
     shiny::div(

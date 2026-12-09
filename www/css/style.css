@@ -7,22 +7,22 @@
 
 :root {
   /* Warna */
-  --sti-primary: #795548;
-  --sti-secondary: #A98262;
-  --sti-bg: #FAF8F5;
-  --sti-fg: #352820;
-  --sti-muted: #8A7A6E;
-  --sti-line: #E6DDD3;
+  --sti-primary: #5B2C12;
+  --sti-secondary: #8E5B3A;
+  --sti-bg: #FFFFFF;
+  --sti-fg: #2B1A10;
+  --sti-muted: #77706B;
+  --sti-line: #E5E5E5;
   --sti-card: #FFFFFF;
-  --sti-title: #3E2723;
-  --sti-description: #6F5F54;
-  --sti-grid: #EFE6DD;
-  --sti-brown: #5D4037;
-  --sti-gold: #C9A66B;
-  --sti-soft: #F1ECE6;
-  --sti-hover: #F5F1ED;
-  --sti-active: #EEE8E2;
-  --sti-disabled: #B9A99B;
+  --sti-title: #3E1E0C;
+  --sti-description: #5C524B;
+  --sti-grid: #EEEEEE;
+  --sti-brown: #44210D;
+  --sti-gold: #C8963E;
+  --sti-soft: #F5F5F5;
+  --sti-hover: #F7F7F7;
+  --sti-active: #EFEFEF;
+  --sti-disabled: #B8B8B8;
 
   /* Jenis font */
   --sti-font: "Lato", Arial, sans-serif;
@@ -39,6 +39,10 @@
 
   /* Radius */
   --sti-radius: 14px;
+
+  /* Efek kartu */
+  --sti-tint: #F6EEE6;
+  --sti-border-card: #D9C2AF;
 }
 
 /* Font dasar aplikasi */
@@ -457,17 +461,31 @@ body {
 /* Kartu statistik */
 
 .kj-kartu {
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  position: relative;
+  overflow: hidden;
+
+  background: #FFFFFF;
+  border: 1px solid var(--sti-border-card);
   border-radius: 12px;
 
-  padding: 16px;
+  padding: 16px 16px 16px 18px;
 
   display: flex;
   flex-direction: column;
   gap: 4px;
 
   min-width: 0;
+}
+
+/* Garis aksen tipis di sisi kiri */
+.kj-kartu::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--sti-primary);
 }
 
 .kj-kartu-header {
@@ -479,12 +497,23 @@ body {
 
 .kj-kartu-judul {
   font-size: var(--sti-card-title);
+  font-weight: 700;
+  letter-spacing: 0.02em;
   color: var(--sti-description);
 }
 
 .kj-kartu-ikon {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+
+  display: grid;
+  place-items: center;
+
+  border-radius: 9px;
+  background: var(--sti-tint);
   color: var(--sti-primary);
-  font-size: 15px;
+  font-size: 13px;
 }
 
 .kj-kartu-nilai {
@@ -493,6 +522,8 @@ body {
     2.4vw,
     var(--sti-card-value-max)
   );
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 
   color: var(--sti-title);
   overflow-wrap: anywhere;
@@ -502,6 +533,7 @@ body {
   font-size: var(--sti-card-caption);
   color: var(--sti-description);
 }
+
 
 /* Susunan kolom */
 
@@ -833,4 +865,4 @@ table.kj-tabel.dataTable td {
   max-height: 500px;
   overflow-y: auto;
   overflow-x: hidden;
-}
+}
