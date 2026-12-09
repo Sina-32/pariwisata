@@ -1,0 +1,367 @@
+/* ============================================================
+   TABEL & PAGINATION GLOBAL
+   Gaya mengikuti tabel rekapitulasi di Dashboard dan berlaku
+   untuk SEMUA tabel DataTables (class "kj-tabel").
+   Dimuat setelah dashboard.css di app.R.
+   Footer tabel memakai dom: t<"kj-tabel-foot"ip>
+   ============================================================ */
+
+/* ---------- Wadah ---------- */
+
+.dt-container,
+.dataTables_wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.dt-scroll-body,
+.dataTables_scrollBody,
+.dataTables_scrollHead { border-bottom: 0 !important; }
+
+html body table.kj-tabel.dataTable.no-footer { border-bottom: 0; }
+
+html body .dt-scroll-body::-webkit-scrollbar,
+html body .dataTables_scrollBody::-webkit-scrollbar { height: 8px; }
+
+html body .dt-scroll-body::-webkit-scrollbar-thumb,
+html body .dataTables_scrollBody::-webkit-scrollbar-thumb {
+  background: #D8C9B9;
+  border-radius: 8px;
+}
+
+
+/* Header tabel (area geser DataTables) tidak boleh ikut meluber */
+html body .dt-scroll-head,
+html body .dataTables_scrollHead {
+  overflow: hidden !important;
+}
+
+/* Kotak geser: header dan isi satu tabel utuh, jadi selalu bergerak bersama.
+   Info dan pagination berada di luar kotak ini sehingga tetap diam. */
+html body .kj-tabel-scroll {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #D8C9B9 transparent;
+}
+html body .kj-tabel-scroll::-webkit-scrollbar { height: 8px; }
+html body .kj-tabel-scroll::-webkit-scrollbar-thumb {
+  background: #D8C9B9;
+  border-radius: 8px;
+}
+html body .kj-tabel-scroll > table.kj-tabel.dataTable {
+  width: max-content !important;
+  min-width: 100%;
+  margin: 0;
+}
+
+/* Kolom pertama (No./Peringkat) selalu rata kiri, juga judulnya */
+html body table.kj-tabel.dataTable thead th:first-child,
+html body table.kj-tabel.dataTable tbody td:first-child {
+  text-align: left;
+}
+html body table.kj-tabel.dataTable thead th:first-child div.dt-column-header {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+
+/* Widget tabel tanpa bingkai sendiri (bingkai umum untuk grafik tidak berlaku).
+   Bingkai cukup dari kartu/panel pembungkusnya. */
+html body .tab-content .datatables.html-widget {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+/* Teks tabel dan footer selalu mengikuti font aplikasi */
+html body .dt-container,
+html body .dataTables_wrapper,
+html body .kj-tabel-foot,
+html body .kj-tabel-foot * {
+  font-family: inherit;
+}
+
+
+/* ---------- Header ---------- */
+
+html body table.kj-tabel.dataTable thead th {
+  padding: 12px 16px;
+  vertical-align: middle;
+  line-height: 1.3;
+  background: var(--sti-card);
+  border-bottom: 1px solid var(--tbl-border, #DDDDDD);
+  font-size: var(--fs-secondary, 13px);
+  font-weight: var(--fw-semibold, 600);
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-primary, #3E1E0C);
+}
+
+/* ---------- Sel ---------- */
+
+html body table.kj-tabel.dataTable tbody td {
+  padding: 12px 16px;
+  background: var(--sti-card);
+  border-bottom: 1px solid var(--tbl-row-line, #EEEEEE);
+  font-size: var(--fs-body, 14px);
+  line-height: var(--lh-body, 1.5);
+  text-align: left;
+  white-space: nowrap;
+  color: var(--text-primary, #3E1E0C);
+}
+
+html body table.kj-tabel.dataTable tbody tr:hover td {
+  background: var(--tbl-row-hover, #F7F7F7);
+}
+
+/* Kolom pertama (No./Peringkat): redup */
+html body table.kj-tabel.dataTable tbody td:first-child.kol-no {
+  color: var(--text-muted, #7A6A5E);
+}
+
+/* Kolom angka: rata kanan, angka sejajar */
+html body table.kj-tabel.dataTable th.kol-angka,
+html body table.kj-tabel.dataTable td.kol-angka,
+html body table.kj-tabel.dataTable th.dt-type-numeric,
+html body table.kj-tabel.dataTable td.dt-type-numeric,
+html body table.kj-tabel.dataTable th.dt-right,
+html body table.kj-tabel.dataTable td.dt-right {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Judul kolom satu baris */
+html body table.kj-tabel.dataTable thead th div.dt-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+html body table.kj-tabel.dataTable thead th:is(.kol-angka, .dt-type-numeric, .dt-right) div.dt-column-header {
+  flex-direction: row-reverse;
+}
+html body table.kj-tabel.dataTable thead th .dt-column-title {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Baris terpilih (tabel dengan pilihan satu baris) */
+html body table.kj-tabel.dataTable tbody tr.selected > td {
+  background: var(--sti-soft, #F3E9E0) !important;
+  color: var(--text-primary, #3E1E0C) !important;
+  box-shadow: none !important;
+}
+
+
+/* ---------- Panah urut disembunyikan (header tetap bisa diklik) ---------- */
+
+html body table.kj-tabel.dataTable thead th span.dt-column-order,
+html body table.kj-tabel.dataTable thead th span.dt-column-order::before,
+html body table.kj-tabel.dataTable thead th span.dt-column-order::after,
+html body table.kj-tabel.dataTable thead th.sorting::before,
+html body table.kj-tabel.dataTable thead th.sorting::after,
+html body table.kj-tabel.dataTable thead th.sorting_asc::before,
+html body table.kj-tabel.dataTable thead th.sorting_asc::after,
+html body table.kj-tabel.dataTable thead th.sorting_desc::before,
+html body table.kj-tabel.dataTable thead th.sorting_desc::after {
+  display: none !important;
+  content: none !important;
+}
+
+
+/* ---------- Baris bawah: info kiri, pagination kanan ---------- */
+
+.kj-tabel-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3, 12px);
+  padding-top: var(--space-4, 16px);
+}
+
+html body .kj-tabel-foot :is(.dataTables_info, .dt-info) {
+  float: none;
+  clear: none;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  font-size: var(--fs-secondary, 13px);
+  font-weight: var(--fw-regular, 400);
+  line-height: var(--lh-body, 1.5);
+  color: var(--text-muted, #7A6A5E);
+}
+
+html body .kj-tabel-foot :is(.dataTables_paginate, .dt-paging, .dt-paging nav, .dataTables_paginate > span) {
+  float: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Tombol (markup DataTables 2 / klasik): angka polos, aktif berlatar */
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 36px;
+  width: auto;
+  height: 36px;
+  margin: 0 !important;
+  padding: 0 8px !important;
+
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+
+  color: var(--text-secondary, #5F4E43) !important;
+  font-size: var(--fs-body, 14px);
+  font-weight: var(--fw-regular, 400);
+  line-height: 1;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button):hover:not(.current):not(.disabled) {
+  background: var(--sti-soft, #F3E9E0) !important;
+  color: var(--tbl-accent, #5B2C12) !important;
+}
+
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button).current,
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button).current:hover {
+  background: var(--tbl-accent, #5B2C12) !important;
+  color: #FFFFFF !important;
+  font-weight: var(--fw-semibold, 600);
+}
+
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button).disabled,
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:hover,
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button).disabled:active {
+  background: transparent !important;
+  color: var(--text-secondary, #5F4E43) !important;
+  opacity: 0.35;
+  cursor: default !important;
+}
+
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button):is(.previous, .next) {
+  font-size: 22px;
+  color: var(--tbl-accent, #5B2C12) !important;
+}
+
+/* "..." : teks biasa tanpa kotak */
+html body .kj-tabel-foot .ellipsis.ellipsis.ellipsis {
+  min-width: auto;
+  padding: 0 var(--space-1, 4px) !important;
+  background: none !important;
+  color: #5F4E43 !important;
+  font-weight: 700;
+  opacity: 1;
+  cursor: default !important;
+}
+
+html body .kj-tabel-foot :is(.paginate_button, .dt-paging-button):focus-visible {
+  outline: 2px solid var(--sti-secondary, #7A4A2A);
+  outline-offset: 2px;
+}
+
+
+/* ---------- Pagination markup Bootstrap 5 (ul.pagination) ---------- */
+
+html body .kj-tabel-foot ul.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: 0;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button {
+  display: block !important;
+  min-width: 0;
+  height: auto;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  opacity: 1;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button > a.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: var(--text-secondary, #5F4E43) !important;
+  font-size: var(--fs-body, 14px);
+  font-weight: var(--fw-regular, 400);
+  line-height: 1;
+  text-decoration: none;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button:not(.active):not(.current):not(.disabled) > a.page-link:hover {
+  background: var(--sti-soft, #F3E9E0) !important;
+  color: var(--tbl-accent, #5B2C12) !important;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button:is(.active, .current) > a.page-link,
+html body .kj-tabel-foot ul.pagination li.paginate_button:is(.active, .current) > a.page-link:hover {
+  background: var(--tbl-accent, #5B2C12) !important;
+  color: #FFFFFF !important;
+  font-weight: var(--fw-semibold, 600);
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button.disabled > a.page-link,
+html body .kj-tabel-foot ul.pagination li.paginate_button.disabled > a.page-link:hover {
+  background: transparent !important;
+  color: var(--text-secondary, #5F4E43) !important;
+  opacity: 0.35;
+  cursor: default;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button:is(.previous, .next) > a.page-link {
+  font-size: 22px;
+  color: var(--tbl-accent, #5B2C12) !important;
+}
+
+/* "..." terbaca jelas */
+html body .kj-tabel-foot ul.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link,
+html body .kj-tabel-foot ul.pagination li.paginate_button.disabled:not(.previous):not(.next) > a.page-link:hover {
+  color: #5F4E43 !important;
+  opacity: 1 !important;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+html body .kj-tabel-foot ul.pagination li.paginate_button > a.page-link:focus-visible {
+  outline: 2px solid var(--sti-secondary, #7A4A2A);
+  outline-offset: 2px;
+}
+
+
+/* ---------- Layar sempit ---------- */
+
+@media (max-width: 575.98px) {
+  .kj-tabel-foot { justify-content: center; }
+}

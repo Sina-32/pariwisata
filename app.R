@@ -63,6 +63,66 @@ baris_gagal <- function(x) {
   }
 }
 
+# Bar filter global: Kategori Wisata, Tahun, Bulan (+ Wilayah khusus Dashboard).
+# Tampil di semua halaman kecuali Tentang.
+# - Halaman lain  : Kategori, Tahun, Bulan tampil dalam satu bar ini.
+# - Dashboard     : bar ini disembunyikan; filter dipindahkan oleh JS (tempatkan)
+#     * Tahun + Wilayah    -> kotak "Filter dataset" di dalam area unggah
+#     * Kategori + Bulan   -> bar filter tepat di atas tabel rekapitulasi
+# ID input tetap satu (tidak ganda), hanya posisi elemennya yang berpindah.
+# pilihan_terkunci() dan FILTER_SEMUA_* didefinisikan di dashboard_ui.R.
+filter_global_ui <- function() {
+  
+  shiny::conditionalPanel(
+    
+    condition = "input.main_navigation !== 'tentang'",
+    
+    shiny::div(
+      
+      id = "bar-filter-global",
+      class = "dash-filter-bar",
+      
+      shiny::div(
+        id = "f-kategori",
+        class = "dash-filter",
+        pilihan_terkunci(
+          "kategori_global",
+          "Kategori Wisata",
+          FILTER_SEMUA_KATEGORI
+        )
+      ),
+      
+      # Filter dataset GLOBAL: gabungan Wilayah + Tahun dalam satu pilihan,
+      # mis. "Semua Wilayah - 2025", "Turi - 2024". Labelnya disembunyikan (CSS).
+      shiny::div(
+        id = "f-dataset",
+        class = "dash-filter",
+        title = "Filter dataset: pilih wilayah dan tahun (berlaku untuk semua menu)",
+        pilihan_terkunci(
+          "dataset_global",
+          "Filter dataset (wilayah dan tahun)",
+          # Sebelum ada data: tampil "Filter Dataset" (nilai tetap "Tidak tersedia")
+          c("Filter Dataset" = "Tidak tersedia")
+        )
+      ),
+      
+      shiny::div(
+        id = "f-bulan",
+        class = "dash-filter",
+        pilihan_terkunci(
+          "bulan_global",
+          "Bulan",
+          c(
+            stats::setNames(FILTER_SEMUA_BULAN, "Semua Bulan"),
+            stats::setNames(MONTHS_ID, unname(MONTH_LABELS[MONTHS_ID]))
+          ),
+          FILTER_SEMUA_BULAN
+        )
+      )
+    )
+  )
+}
+
 ui <- shiny::fluidPage(
   
   theme = app_theme,
@@ -104,10 +164,112 @@ ui <- shiny::fluidPage(
       href = "css/upload.css"
     ),
     
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/tabel.css"
+    ),
+    
     shiny::tags$script(
       src = "js/upload.js",
       defer = NA
     ),
+    
+    shiny::tags$script(
+      src = "js/tabel.js",
+      defer = NA
+    ),
+    
+    # Kunci / buka keempat filter global (terkunci sampai ada data)
+    # dan ciutkan kotak unggah setelah data dimuat
+    shiny::tags$script(shiny::HTML("
+      Shiny.addCustomMessageHandler('kunci_filter', function(kunci) {
+        ['kategori_global', 'dataset_global', 'bulan_global'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) el.disabled = kunci;
+        });
+        var kartu = document.querySelector('.dash-upload-card');
+        if (kartu) kartu.classList.toggle('ringkas', !kunci);
+      });
+    ")),
+    
+    # Pindahkan bar filter global (+ pesan data kosong) ke bawah sub judul
+    # halaman aktif. Dashboard: kembali ke posisi asal (sesudah unggah).
+    shiny::tags$script(shiny::HTML("
+      (function() {
+        // Wilayah + Tahun (satu pilihan) = filter dataset GLOBAL: di Dashboard
+        // ada di kotak dataset, di halaman lain di bar global.
+        // Kategori + Bulan hanya untuk tabel rekapitulasi, selalu di Dashboard.
+        function pindahFilter(dash, halaman) {
+          var bar = document.getElementById('bar-filter-global');
+          var dataset = document.getElementById('slot-filter-header');
+          var tabel = document.getElementById('slot-filter-tabel');
+          if (!bar || !dataset || !tabel) return;
+          
+          var f = {};
+          ['kategori', 'dataset', 'bulan'].forEach(function(k) {
+            f[k] = document.getElementById('f-' + k);
+          });
+          if (!f.kategori || !f.dataset || !f.bulan) return;
+          
+          // Kategori + Bulan tidak pernah ikut pindah: tetap di atas tabel Dashboard
+          if (f.kategori.parentNode !== tabel) tabel.appendChild(f.kategori);
+          if (f.bulan.parentNode !== tabel) tabel.appendChild(f.bulan);
+          
+          // Dashboard: kepala halaman. Halaman lain: pojok kanan atas judul
+          // halaman (elemen pertama di .kj-halaman, di-float lewat CSS).
+          var tujuan = dash ? dataset : (halaman || bar);
+          if (f.dataset.parentNode !== tujuan) {
+            if (!dash && halaman) {
+              tujuan.insertBefore(f.dataset, tujuan.firstChild);
+            } else {
+              tujuan.appendChild(f.dataset);
+            }
+          }
+          // Bar global kini kosong (Kategori + Bulan ada di tabel Dashboard)
+          bar.style.display = 'none';
+        }
+        
+        function tempatkan() {
+          var slot = document.getElementById('slot-filter');
+          var asal = document.getElementById('slot-filter-asal');
+          if (!slot || !asal) return;
+          
+          var pane = document.querySelector(
+            '#main_navigation + .tab-content > .tab-pane.active, ' +
+            '.tab-content > .tab-pane.active[data-value]'
+          );
+          var sub = pane ? pane.querySelector('.kj-halaman > .kj-sub') : null;
+          var dashboard = pane && pane.getAttribute('data-value') === 'dashboard';
+          
+          // Peluang Pengembangan tanpa filter dataset: filter dikembalikan ke
+          // bar global yang tersembunyi.
+          var tanpaFilter = pane && pane.getAttribute('data-value') === 'peluang';
+          
+          pindahFilter(
+            !pane || dashboard,
+            (pane && !tanpaFilter) ? pane.querySelector('.kj-halaman') : null
+          );
+          
+          if (sub && !dashboard) {
+            if (sub.nextElementSibling !== slot) sub.after(slot);
+          } else if (asal.nextElementSibling !== slot) {
+            asal.after(slot);
+          }
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+          tempatkan();
+          var isi = document.querySelector('#main_navigation + .tab-content');
+          if (isi) {
+            new MutationObserver(tempatkan).observe(isi, {
+              attributes: true, subtree: true, attributeFilter: ['class']
+            });
+          }
+        });
+        $(document).on('shiny:connected shown.bs.tab', tempatkan);
+      })();
+    ")),
     
     shiny::tags$title(APP_TITLE)
   ),
@@ -248,24 +410,24 @@ ui <- shiny::fluidPage(
           
           
           # --------------------------------------------------
-          # KEPALA HALAMAN: breadcrumb di kiri, filter tahun di kanan
-          # (filter tahun berlaku untuk semua halaman)
+          # KEPALA HALAMAN: judul Dashboard (halaman lain tanpa judul)
           # --------------------------------------------------
           
-          shiny::div(
+          shiny::conditionalPanel(
             
-            class = "page-header",
+            condition = paste(
+              "input.main_navigation === 'dashboard'",
+              "|| !input.main_navigation"
+            ),
             
-            # Kiri: judul (Dashboard) atau breadcrumb (menu lain)
             shiny::div(
               
-              class = "page-header-teks",
+              class = "page-header",
               
-              shiny::conditionalPanel(
-                condition = paste(
-                  "input.main_navigation === 'dashboard'",
-                  "|| !input.main_navigation"
-                ),
+              shiny::div(
+                
+                class = "page-header-teks",
+                
                 shiny::div(
                   class = "kj-halaman",
                   shiny::h3("Dashboard"),
@@ -279,73 +441,72 @@ ui <- shiny::fluidPage(
                 )
               ),
               
-              shiny::conditionalPanel(
-                condition = paste(
-                  "input.main_navigation",
-                  "&& input.main_navigation !== 'dashboard'"
-                ),
-                shiny::div(
-                  class = "page-navigation",
-                  shiny::textOutput("active_breadcrumb")
-                )
-              )
-            ),
-            
-            # Pada Dashboard, Tahun pindah ke bar filter di halaman itu.
-            shiny::div(
-              class = "year-filter-wrap",
-              shiny::conditionalPanel(
-                condition = paste(
-                  "input.main_navigation",
-                  "&& input.main_navigation !== 'dashboard'"
-                ),
-                shiny::div(
-                  
-                  class = "year-filter",
-                  
-                  # Terkunci (disabled) sampai ada data yang diunggah
-                  htmltools::tagQuery(
-                    shiny::selectInput(
-                      "tahun_global",
-                      "Tahun analisis",
-                      choices = "Tidak tersedia",
-                      selected = "Tidak tersedia",
-                      selectize = FALSE,
-                      width = "auto"
-                    )
-                  )$find("select")$addAttrs(disabled = NA)$allTags()
-                )
+              # Filter dataset (Wilayah + Tahun) dipindahkan ke sini oleh JS
+              # (pindahFilter) saat Dashboard aktif: pojok kanan atas kepala halaman.
+              shiny::div(
+                id = "slot-filter-header",
+                class = "page-header-filter"
               )
             )
           ),
           
           
           # --------------------------------------------------
-          # HALAMAN LAIN SEBELUM ADA DATA
+          # DASHBOARD BAGIAN ATAS: Hero + Unggah file
+          # (hanya di Dashboard; berada SEBELUM filter agar alurnya:
+          #  unggah -> atur filter -> lihat hasil)
           # --------------------------------------------------
           
           shiny::conditionalPanel(
-            
             condition = paste(
-              "!output.data_ready",
-              "&& input.main_navigation",
-              "&& input.main_navigation !== 'dashboard'",
-              "&& input.main_navigation !== 'tentang'"
+              "input.main_navigation === 'dashboard'",
+              "|| !input.main_navigation"
             ),
+            dashboard_atas_ui()
+          ),
+          
+          
+          # --------------------------------------------------
+          # FILTER GLOBAL: Kategori Wisata, Tahun, Bulan (+ Wilayah di Dashboard)
+          # (berlaku untuk semua halaman kecuali Tentang)
+          # --------------------------------------------------
+          
+          shiny::div(id = "slot-filter-asal"),
+          
+          # Slot ini dipindahkan oleh JS (tempatkan) ke bawah sub judul
+          # halaman aktif; di Dashboard slot tetap di sini (sesudah unggah).
+          shiny::div(
             
-            shiny::div(
+            id = "slot-filter",
+            
+            # --------------------------------------------------
+            # HALAMAN LAIN SEBELUM ADA DATA
+            # --------------------------------------------------
+            shiny::conditionalPanel(
               
-              class = "empty-state",
+              condition = paste(
+                "!output.data_ready",
+                "&& input.main_navigation",
+                "&& input.main_navigation !== 'dashboard'",
+                "&& input.main_navigation !== 'tentang'"
+              ),
               
-              shiny::h3("Data belum tersedia"),
-              
-              shiny::p(
-                paste(
-                  "Unggah file Excel atau CSV melalui menu Dashboard",
-                  "terlebih dahulu untuk melihat analisis pada halaman ini."
+              shiny::div(
+                
+                class = "empty-state",
+                
+                shiny::h3("Data belum tersedia"),
+                
+                shiny::p(
+                  paste(
+                    "Unggah file Excel atau CSV melalui menu Dashboard",
+                    "terlebih dahulu untuk melihat analisis pada halaman ini."
+                  )
                 )
               )
-            )
+            ),
+            
+            filter_global_ui()
           ),
           
           
@@ -412,8 +573,8 @@ ui <- shiny::fluidPage(
             class = "app-footer",
             
             paste(
-              "Analisis Pariwisata ·",
-              "Aplikasi analisis statistik kunjungan wisatawan ·",
+              "Analisis Pariwisata \u00b7",
+              "Aplikasi analisis statistik kunjungan wisatawan \u00b7",
               "Data bersumber dari file yang diunggah pengguna"
             )
           )
@@ -460,33 +621,6 @@ server <- function(input, output, session) {
     )
   })
   
-  # Breadcrumb halaman
-  output$active_breadcrumb <- shiny::renderText({
-    
-    shiny::req(input$main_navigation)
-    
-    switch(
-      
-      input$main_navigation,
-      
-      dashboard = "Dashboard",
-      
-      tren = "Analisis Kunjungan / Tren Kunjungan",
-      
-      profil = "Analisis Kunjungan / Profil Wisatawan",
-      
-      kategori = "Analisis Kunjungan / Kategori Wisata",
-      
-      wilayah = "Analisis Kunjungan / Analisis Wilayah",
-      
-      destinasi = "Analisis Destinasi",
-      
-      peluang = "Peluang Pengembangan",
-      
-      tentang = "Tentang"
-    )
-  })
-  
   
   # ----------------------------------------------------------
   # STATE DATA
@@ -502,35 +636,58 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
-  # FILTER TAHUN: header (menu lain) dan bar filter Dashboard
-  # Keduanya selalu sama; mengubah salah satu mengubah yang lain.
+  # FILTER DATASET GLOBAL (Wilayah + Tahun)
   # ----------------------------------------------------------
   
-  atur_tahun <- function(pilihan, terpilih) {
-    for (id in c("tahun_global", "tahun_dash")) {
+  # Satu pilihan = Wilayah + Tahun. Nilai "2025|Turi", label "Turi - 2025".
+  # Hanya kombinasi yang benar-benar ada di data yang ditampilkan.
+  # terpilih = nilai yang dipertahankan (bila masih ada); NULL = Semua Wilayah
+  # di tahun terbaru.
+  atur_dataset <- function(d, terpilih = NULL) {
+    
+    if (is.null(d) || nrow(d) == 0) {
       shiny::updateSelectInput(
-        session, id,
-        choices = pilihan,
-        selected = terpilih
+        session, "dataset_global",
+        choices = c("Filter Dataset" = "Tidak tersedia"),
+        selected = "Tidak tersedia"
       )
+      return(invisible())
     }
+    
+    tahun <- sort(unique(as.integer(d$tahun[!is.na(d$tahun)])))
+    
+    k <- unique(data.frame(
+      tahun = as.integer(d$tahun),
+      wilayah = as.character(d$kapanewon),
+      stringsAsFactors = FALSE
+    ))
+    k <- k[!is.na(k$tahun) & !is.na(k$wilayah) & nzchar(k$wilayah), , drop = FALSE]
+    k <- k[order(k$wilayah, k$tahun), , drop = FALSE]
+    
+    k <- rbind(
+      data.frame(
+        tahun = tahun,
+        wilayah = rep(FILTER_SEMUA_WILAYAH, length(tahun)),
+        stringsAsFactors = FALSE
+      ),
+      k
+    )
+    
+    pilihan <- stats::setNames(
+      paste(k$tahun, k$wilayah, sep = "|"),
+      paste(k$wilayah, k$tahun, sep = " - ")
+    )
+    
+    if (is.null(terpilih) || !terpilih %in% pilihan) {
+      terpilih <- paste(max(tahun), FILTER_SEMUA_WILAYAH, sep = "|")
+    }
+    
+    shiny::updateSelectInput(
+      session, "dataset_global",
+      choices = pilihan,
+      selected = terpilih
+    )
   }
-  
-  shiny::observeEvent(input$tahun_dash, {
-    if (!identical(input$tahun_dash, input$tahun_global)) {
-      shiny::updateSelectInput(
-        session, "tahun_global", selected = input$tahun_dash
-      )
-    }
-  }, ignoreInit = TRUE)
-  
-  shiny::observeEvent(input$tahun_global, {
-    if (!identical(input$tahun_global, input$tahun_dash)) {
-      shiny::updateSelectInput(
-        session, "tahun_dash", selected = input$tahun_global
-      )
-    }
-  }, ignoreInit = TRUE)
   
   
   # ----------------------------------------------------------
@@ -607,9 +764,8 @@ server <- function(input, output, session) {
     
     daftar_berkas(c(lama, hasil$rincian))
     
-    tahun <- sort(unique(hasil$data$tahun))
-    
-    atur_tahun(as.character(tahun), as.character(max(tahun)))
+    # Pilihan dihitung ulang dari seluruh data; kembali ke tahun terbaru
+    atur_dataset(data_baru)
   })
   
   
@@ -629,11 +785,40 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
-  # KUNCI FILTER TAHUN
+  # KUNCI FILTER GLOBAL (terkunci sampai ada data)
   # ----------------------------------------------------------
   
   shiny::observe({
-    session$sendCustomMessage("kunci_tahun", is.null(app_data()))
+    session$sendCustomMessage("kunci_filter", is.null(app_data()))
+  })
+  
+  
+  # ----------------------------------------------------------
+  # FILTER KATEGORI GLOBAL: pilihan mengikuti data yang diunggah
+  # ----------------------------------------------------------
+  
+  shiny::observe({
+    
+    d <- app_data()
+    
+    kat <- if (is.null(d) || nrow(d) == 0) {
+      character()
+    } else {
+      sort(unique(stats::na.omit(as.character(d$kategori))))
+    }
+    
+    pilihan <- c(FILTER_SEMUA_KATEGORI, kat)
+    terpilih <- shiny::isolate(input$kategori_global)
+    
+    if (is.null(terpilih) || !terpilih %in% pilihan) {
+      terpilih <- FILTER_SEMUA_KATEGORI
+    }
+    
+    shiny::updateSelectInput(
+      session, "kategori_global",
+      choices = pilihan,
+      selected = terpilih
+    )
   })
   
   
@@ -641,7 +826,8 @@ server <- function(input, output, session) {
   # SHARED DATA
   # ----------------------------------------------------------
   
-  data_shared <- shiny::reactive({
+  # Data tanpa filter kategori (untuk halaman yang membandingkan kategori)
+  data_semua <- shiny::reactive({
     
     shiny::req(
       !is.null(app_data()),
@@ -651,21 +837,76 @@ server <- function(input, output, session) {
     app_data()
   })
   
+  # Data setelah filter wilayah global. Tahun disaring di tiap modul lewat
+  # selected_year(). Kategori dan Bulan BUKAN filter global: keduanya hanya
+  # untuk tabel rekapitulasi di Dashboard.
+  data_shared <- shiny::reactive({
+    
+    d <- data_semua()
+    
+    wil <- selected_wilayah()
+    
+    if (!is.null(wil)) {
+      d <- d[which(as.character(d$kapanewon) == wil), , drop = FALSE]
+    }
+    
+    d
+  })
+  
   
   # ----------------------------------------------------------
   # GLOBAL YEAR FILTER
   # ----------------------------------------------------------
   
-  selected_year <- shiny::reactive({
+  # Nilai pilihan "2025|Turi" diurai menjadi tahun dan wilayah
+  pilihan_dataset <- shiny::reactive({
     
-    if (
-      is.null(input$tahun_global) ||
-      input$tahun_global == "Tidak tersedia"
-    ) {
-      return(NA_integer_)
+    v <- input$dataset_global
+    
+    if (is.null(v) || !grepl("|", v, fixed = TRUE)) {
+      return(list(tahun = NA_integer_, wilayah = NULL))
     }
     
-    as.integer(input$tahun_global)
+    wil <- sub("^[^|]*\\|", "", v)
+    
+    list(
+      tahun = suppressWarnings(as.integer(sub("\\|.*$", "", v))),
+      wilayah = if (!nzchar(wil) || wil == FILTER_SEMUA_WILAYAH) NULL else wil
+    )
+  })
+  
+  selected_year <- shiny::reactive(pilihan_dataset()$tahun)
+  
+  
+  # ----------------------------------------------------------
+  # GLOBAL MONTH FILTER (NULL = semua bulan)
+  # ----------------------------------------------------------
+  
+  selected_month <- shiny::reactive({
+    
+    b <- input$bulan_global
+    
+    if (is.null(b) || !b %in% MONTHS_ID) {
+      NULL
+    } else {
+      b
+    }
+  })
+  
+  
+  # NULL = semua wilayah (dari pilihan dataset gabungan)
+  selected_wilayah <- shiny::reactive(pilihan_dataset()$wilayah)
+  
+  # NULL = semua kategori
+  selected_kategori <- shiny::reactive({
+    
+    k <- input$kategori_global
+    
+    if (is.null(k) || !nzchar(k) || k == FILTER_SEMUA_KATEGORI) {
+      NULL
+    } else {
+      k
+    }
   })
   
   
@@ -704,22 +945,15 @@ server <- function(input, output, session) {
       app_info(NULL)
       upload_error(NULL)
       
-      atur_tahun("Tidak tersedia", "Tidak tersedia")
+      atur_dataset(NULL)
       
       return()
     }
     
     app_data(d)
     
-    tahun <- sort(unique(d$tahun))
-    
-    pilihan <- selected_year()
-    
-    if (is.na(pilihan) || !pilihan %in% tahun) {
-      pilihan <- max(tahun)
-    }
-    
-    atur_tahun(as.character(tahun), as.character(pilihan))
+    # Pilihan sekarang dipertahankan bila kombinasinya masih ada
+    atur_dataset(d, terpilih = input$dataset_global)
   }, ignoreInit = TRUE)
   
   
@@ -864,10 +1098,16 @@ server <- function(input, output, session) {
   # MODULE SERVERS
   # ----------------------------------------------------------
   
+  # Dashboard menerima data penuh dan menerapkan filter sendiri: tahun &
+  # wilayah untuk dataset (kartu + tabel), kategori & bulan hanya untuk tabel.
+  # Modul lain menerima data_shared (sudah difilter wilayah) + selected_year.
   dashboard_server(
     "dashboard",
-    data_shared,
-    selected_year
+    data_semua,
+    selected_year,
+    selected_month,
+    selected_wilayah,
+    selected_kategori
   )
   
   tren_server(
@@ -900,9 +1140,11 @@ server <- function(input, output, session) {
     selected_year
   )
   
+  # Halaman ini tanpa filter dataset di layar, jadi memakai data semua
+  # wilayah (pilihan wilayah dari halaman lain tidak menyempitkan analisis diam-diam).
   peluang_server(
     "peluang",
-    data_shared,
+    data_semua,
     selected_year
   )
 }
