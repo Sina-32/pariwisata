@@ -733,12 +733,6 @@ server <- function(input, output, session) {
         shiny::div(
           class = "dash-file-judul",
           "Upload file"
-        ),
-        
-        shiny::downloadButton(
-          "unduh_data",
-          "Unduh data bersih (CSV)",
-          class = "btn-sm dash-unduh"
         )
       ),
       
