@@ -11,6 +11,9 @@
 #      WNI dan WNA terpisah (contoh: file 2023).
 #   C. Tabel panjang: kolom tahun, destinasi, wilayah, asal, bulan, jumlah.
 #   D. Tabel lebar: satu kolom per bulan (wni_Jan ... wna_Des).
+#   E. Judul tabel di atas dan/atau judul kolom dua tingkat (bulan di atas,
+#      Wisnus/Wisman di bawahnya), contoh: data portal kabupaten.
+#      Data tahunan tanpa bulan ditolak dengan pesan yang jelas.
 # Format B, C, dan D boleh berupa .xlsx, .xls, atau .csv.
 #
 # Hasil akhir selalu berformat panjang dengan kolom:
@@ -31,7 +34,9 @@ ALIAS_KOLOM <- list(
   bulan_no    = c("bulan_no", "no_bulan", "bulan_ke", "month_no"),
   kategori    = c("kategori", "kategori_wisata", "kategori_utama"),
   destinasi   = c("destinasi", "nama_destinasi", "nama_obyek", "nama_objek",
-                  "obyek_wisata", "objek_wisata", "daya_tarik_wisata", "nama"),
+                  "obyek_wisata", "objek_wisata", "daya_tarik_wisata", "nama",
+                  "object_wisata", "obyek", "objek", "object",
+                  "the_visited_places_of_interest"),
   kapanewon   = c("kapanewon", "wilayah", "lokasi_kapanewon", "lokasi",
                   "kecamatan", "daerah", "desa", "kelurahan",
                   "kabupaten_kota", "kabupaten", "kota", "provinsi"),
@@ -50,6 +55,7 @@ ALIAS_KOLOM <- list(
 ALIAS_BULAN <- c(
   jan = "Jan", januari = "Jan", january = "Jan",
   feb = "Feb", februari = "Feb", pebruari = "Feb", february = "Feb",
+  febuari = "Feb", peb = "Feb",
   mar = "Mar", maret = "Mar", march = "Mar",
   apr = "Apr", april = "Apr",
   mei = "Mei", may = "Mei",
@@ -68,7 +74,8 @@ ALIAS_ASAL <- c(
   wni = "WNI", nusantara = "WNI", domestik = "WNI",
   indonesia = "WNI", lokal = "WNI",
   wna = "WNA", mancanegara = "WNA", asing = "WNA",
-  internasional = "WNA", foreign = "WNA"
+  internasional = "WNA", foreign = "WNA",
+  wisnus = "WNI", wisman = "WNA", wisma = "WNA"
 )
 
 # ------------------------------------------------------------
@@ -405,6 +412,35 @@ baca_file_unggahan <- function(path, nama) {
     return(rekap_ke_long(path))
   }
   
+  # Baris pertama berisi judul kolom: format lama, tidak diubah.
+  m <- baca_mentah(path, sheet[1])
+  
+  if (nrow(m) == 0 || ncol(m) == 0) {
+    stop("File tidak berisi baris data.", call. = FALSE)
+  }
+  
+  if (!any(norm_kolom(m[1, ]) %in% ALIAS_KOLOM$destinasi)) {
+    # Judul tabel di atas / judul kolom dua tingkat (contoh: data portal).
+    dua <- cari_judul_dua_tingkat(m)
+    if (!is.null(dua)) {
+      return(datar_ke_long(dua_tingkat_ke_datar(m, dua, nama), nama))
+    }
+    
+    if (data_tahunan(m)) {
+      stop(
+        "Data tahunan tanpa rincian bulan belum didukung. File ini berisi ",
+        "jumlah kunjungan per tahun, sedangkan Dashboard dan menu Tren ",
+        "membutuhkan data per bulan.",
+        call. = FALSE
+      )
+    }
+    
+    h <- cari_baris_judul(m)
+    if (!is.na(h)) {
+      return(datar_ke_long(judul_satu_tingkat_ke_datar(m, h), nama))
+    }
+  }
+  
   tabel <- readxl::read_excel(
     path,
     sheet = sheet[1],
@@ -412,6 +448,161 @@ baca_file_unggahan <- function(path, nama) {
     .name_repair = "minimal"
   )
   datar_ke_long(tabel, nama)
+}
+
+# ------------------------------------------------------------
+# 3b. TABEL DENGAN JUDUL DI ATAS ATAU JUDUL KOLOM DUA TINGKAT
+#     (dipakai hanya jika baris pertama sheet bukan judul kolom)
+# ------------------------------------------------------------
+
+# Sheet dibaca apa adanya (tanpa judul kolom). Sel dirapikan: spasi
+# berlebih dibuang dan sel kosong menjadi NA.
+baca_mentah <- function(path, sheet) {
+  raw <- readxl::read_excel(
+    path, sheet = sheet, col_names = FALSE,
+    col_types = "text", .name_repair = "minimal"
+  )
+  m <- as.matrix(raw)
+  m[] <- stringr::str_squish(m)
+  m[!is.na(m) & m == ""] <- NA_character_
+  m
+}
+
+# Nama bulan saja (tanpa angka), agar kolom "No" berisi 1, 2, 3 tidak
+# dikira bulan.
+nama_bulan_saja <- function(x) {
+  unname(ALIAS_BULAN[tolower(as.character(x))])
+}
+
+# Baris judul kolom biasa (satu tingkat) yang letaknya bukan di baris 1.
+cari_baris_judul <- function(m, maks = 30) {
+  for (i in seq_len(min(nrow(m), maks))) {
+    if (any(norm_kolom(m[i, ]) %in% ALIAS_KOLOM$destinasi)) return(i)
+  }
+  NA_integer_
+}
+
+# Judul dua tingkat: baris atas berisi nama bulan (sel gabungan hanya
+# menyimpan nilainya di sel pertama), baris di bawahnya berisi
+# Wisnus/Wisman atau WNI/WNA. Hasil: NULL jika tidak ada.
+cari_judul_dua_tingkat <- function(m, maks = 30) {
+  if (nrow(m) < 2) return(NULL)
+  for (i in seq_len(min(nrow(m) - 1L, maks))) {
+    isi <- m[i, ]
+    for (j in seq_along(isi)[-1]) {
+      if (is.na(isi[j])) isi[j] <- isi[j - 1]
+    }
+    bulan <- nama_bulan_saja(isi)
+    asal <- ubah_asal(m[i + 1L, ])
+    if (sum(!is.na(bulan) & !is.na(asal)) >= 2) {
+      return(list(baris = i, bulan = bulan, asal = asal))
+    }
+  }
+  NULL
+}
+
+# Data tahunan: satu baris judul memuat dua tahun atau lebih sebagai judul
+# kolom (2015, 2016, ...) bersama wisnus/wisman. Tidak ada rincian bulan,
+# jadi belum bisa dipakai Dashboard dan menu Tren.
+data_tahunan <- function(m, maks = 15) {
+  atas <- m[seq_len(min(nrow(m), maks)), , drop = FALSE]
+  ada_asal <- any(!is.na(ubah_asal(as.vector(atas))))
+  
+  banyak_tahun <- apply(atas, 1, function(r) {
+    length(unique(r[grepl("^(19|20)[0-9]{2}$", r)]))
+  })
+  ada_asal && any(banyak_tahun >= 2)
+}
+
+# Tahun dari judul tabel (bagian di atas dan pada baris judul); jika tidak
+# ada atau ambigu, dari nama file.
+cari_tahun_judul <- function(m, baris, nama_file) {
+  atas <- as.vector(m[seq_len(baris), , drop = FALSE])
+  atas <- atas[!is.na(atas)]
+  dari_judul <- unique(stats::na.omit(
+    stringr::str_extract(atas, "(?<![0-9])20[0-9]{2}(?![0-9])")
+  ))
+  if (length(dari_judul) == 1) return(as.integer(dari_judul))
+  
+  dari_nama <- stringr::str_extract(basename(nama_file), "20[0-9]{2}")
+  if (!is.na(dari_nama)) return(as.integer(dari_nama))
+  
+  stop(
+    "Tahun tidak ditemukan atau tidak jelas pada judul tabel. ",
+    "Tulis tahun pada nama file, misalnya Kunjungan_2025.xlsx.",
+    call. = FALSE
+  )
+}
+
+# Judul dua tingkat -> tabel lebar (kolom tahun, destinasi, wni_jan, ...,
+# wna_des) yang langsung dibaca datar_ke_long() sebagai format D.
+dua_tingkat_ke_datar <- function(m, judul, nama_file) {
+  h <- judul$baris
+  
+  kol_dest <- cari_kolom(
+    norm_kolom(dplyr::coalesce(m[h, ], m[h + 1L, ])), "destinasi"
+  )
+  if (is.na(kol_dest)) {
+    stop(
+      "Kolom nama destinasi tidak ditemukan. Gunakan salah satu judul: ",
+      paste(ALIAS_KOLOM$destinasi, collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  
+  if (nrow(m) < h + 2L) {
+    stop("File tidak berisi baris data.", call. = FALSE)
+  }
+  isi <- m[(h + 2L):nrow(m), , drop = FALSE]
+  
+  # Baris total ("Jumlah") dan baris tanpa nama destinasi dibuang.
+  kata_total <- c("jumlah", "total", "jumlah_total", "sub_total", "subtotal")
+  awal <- isi[, seq_len(kol_dest), drop = FALSE]
+  baris_total <- apply(awal, 1, function(r) {
+    any(norm_kolom(r) %in% kata_total, na.rm = TRUE)
+  })
+  buang <- is.na(isi[, kol_dest]) | baris_total
+  if (any(baris_total)) {
+    warning(
+      sum(baris_total), " baris total ('Jumlah') dibuang agar tidak ",
+      "terhitung dua kali.", call. = FALSE
+    )
+  }
+  isi <- isi[!buang, , drop = FALSE]
+  
+  pakai <- which(!is.na(judul$bulan) & !is.na(judul$asal))
+  nama_kolom <- paste0(tolower(judul$asal[pakai]), "_", tolower(judul$bulan[pakai]))
+  if (anyDuplicated(nama_kolom) > 0) {
+    stop(
+      "Judul bulan dan jenis wisatawan muncul lebih dari sekali. ",
+      "Pastikan satu kolom untuk setiap bulan dan jenis wisatawan.",
+      call. = FALSE
+    )
+  }
+  
+  df <- tibble::tibble(
+    tahun = rep(as.character(cari_tahun_judul(m, h, nama_file)), nrow(isi)),
+    destinasi = isi[, kol_dest]
+  )
+  for (k in seq_along(pakai)) {
+    df[[nama_kolom[k]]] <- isi[, pakai[k]]
+  }
+  df
+}
+
+# Judul satu tingkat di baris ke-h -> tabel datar biasa (semua teks).
+judul_satu_tingkat_ke_datar <- function(m, h) {
+  if (nrow(m) <= h) {
+    stop("File tidak berisi baris data.", call. = FALSE)
+  }
+  isi <- m[(h + 1L):nrow(m), , drop = FALSE]
+  isi <- isi[rowSums(!is.na(isi)) > 0, , drop = FALSE]
+  
+  nama <- m[h, ]
+  nama[is.na(nama)] <- ""
+  df <- as.data.frame(isi, stringsAsFactors = FALSE)
+  names(df) <- nama
+  df
 }
 
 # ------------------------------------------------------------
