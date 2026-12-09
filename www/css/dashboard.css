@@ -1353,3 +1353,34 @@ html body .dash-file-head .dash-unduh:hover {
 .dash-panel-tabel.dash-rekap table.kj-tabel.dataTable tbody td.kol-angka {
   white-space: nowrap;
 }
+
+
+/* ============================================================
+   21. TABEL REKAP: TOMBOL UNDUH CSV DI BAR PENCARIAN
+   ============================================================ */
+
+/* Tombol di kiri, kotak pencarian di kanan */
+.dash-rekap .dash-tabel-bar {
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Tombol Unduh CSV: sama dengan tombol unduh lama (putih, border tipis, pil) */
+html body .dash-rekap .dash-rekap-unduh,
+html body .dash-rekap .dash-rekap-unduh:focus {
+  background: var(--sti-card);
+  border: 1px solid var(--tbl-border);
+  border-radius: 999px;
+  box-shadow: none;
+  color: var(--text-primary);
+  font-size: var(--fs-secondary);
+  font-weight: var(--fw-semibold);
+  padding: 8px 16px;
+}
+
+html body .dash-rekap .dash-rekap-unduh:hover {
+  background: var(--dash-tint);
+  color: var(--sti-brown);
+}
