@@ -118,6 +118,7 @@ dashboard_server <- function(id, data, selected_year) {
       kat <- if (is.null(d) || nrow(d) == 0) {
         character()
       } else {
+        d <- d[which(d$jumlah > 0), , drop = FALSE]
         sort(unique(stats::na.omit(as.character(d$kategori))))
       }
       

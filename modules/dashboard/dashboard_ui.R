@@ -110,7 +110,7 @@ html body .dash-hero {
   margin: 0 0 16px;
   overflow: hidden;
   background: #FFFFFF;
-  border: 1px solid #E5E5E5;
+  border: 1px solid #D9C2AF;
   border-radius: 24px;
 }
 html body .dash-hero .dash-hero-teks {
