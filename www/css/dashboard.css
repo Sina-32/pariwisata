@@ -1497,4 +1497,132 @@ html body .dash-rekap .dash-rekap-unduh:hover {
     clip-path: none;
   }
 }
->>>>>>> fitur-bagian-3
+
+/* ============================================================
+   BANNER DASHBOARD
+   ============================================================ */
+
+.dash-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  min-height: 180px;
+  margin-bottom: 16px;
+  padding: 28px 32px;
+
+  overflow: hidden;
+  border-radius: var(--sti-radius, 16px);
+
+  background: linear-gradient(
+    110deg,
+    #4B2819 0%,
+    #795548 65%,
+    #AD896A 100%
+  );
+}
+
+
+/* Ornamen geometris */
+
+.dash-banner::after {
+  content: "";
+
+  position: absolute;
+  top: -90px;
+  right: -65px;
+
+  width: 300px;
+  height: 300px;
+
+  background: repeating-linear-gradient(
+    90deg,
+    transparent 0px,
+    transparent 9px,
+    rgba(255, 255, 255, 0.14) 9px,
+    rgba(255, 255, 255, 0.14) 10px
+  );
+
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transform: rotate(45deg);
+
+  pointer-events: none;
+}
+
+
+/* Konten banner */
+
+.dash-banner-content {
+  position: relative;
+  z-index: 1;
+  max-width: 75%;
+}
+
+
+/* Label */
+
+.dash-banner-label {
+  margin-bottom: 16px;
+
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 1.8px;
+
+  color: #EAD1B8;
+}
+
+
+/* Judul */
+
+.dash-banner .dash-banner-title {
+  margin: 0 0 12px;
+
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+
+  color: #FFFFFF;
+}
+
+
+/* Deskripsi */
+
+.dash-banner .dash-banner-description {
+  margin: 0;
+
+  font-size: 15px;
+  line-height: 1.7;
+
+  color: #F6ECE3;
+}
+
+
+/* Responsivitas */
+
+@media (max-width: 576px) {
+
+  .dash-banner {
+    min-height: 165px;
+    padding: 24px 20px;
+  }
+
+  .dash-banner-content {
+    max-width: 100%;
+  }
+
+  .dash-banner-label {
+    font-size: 10px;
+  }
+
+  .dash-banner .dash-banner-title {
+    font-size: 25px;
+  }
+
+  .dash-banner .dash-banner-description {
+    font-size: 13px;
+  }
+
+  .dash-banner::after {
+    opacity: 0.5;
+  }
+}
