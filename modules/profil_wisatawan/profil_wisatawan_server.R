@@ -168,105 +168,29 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       grafik_batang_asal(b)
     })
     
-    # Tampilan komposisi WNI dan WNA
-    tampilan_komposisi <- function(r) {
-      
-      wni <- ambil(r, "WNI", "persen")
-      wna <- ambil(r, "WNA", "persen")
-      
-      if (
-        any(!is.finite(c(wni, wna))) ||
-        any(c(wni, wna) < 0) ||
-        abs(wni + wna - 100) > 0.01
-      ) {
-        return(
-          shiny::p(
-            class = "kj-catatan",
-            paste(
-              "Komposisi tidak tersedia karena",
-              "data salah satu kelompok tidak tersedia",
-              "atau total kunjungan bernilai nol."
-            )
-          )
-        )
-      }
-      
-      shiny::tagList(
-        
-        shiny::div(
-          class = "kj-komposisi",
-          
-          shiny::div(
-            class = "kj-komposisi-wni",
-            style = paste0("width: ", wni, "%;")
-          ),
-          
-          shiny::div(
-            class = "kj-komposisi-wna",
-            style = paste0("width: ", wna, "%;")
-          )
-        ),
-        
-        shiny::div(
-          class = "kj-komposisi-label",
-          
-          shiny::span(
-            paste("WNI", fmt_percent(wni, digits = 2))
-          ),
-          
-          shiny::span(
-            paste("WNA", fmt_percent(wna, digits = 2))
-          )
-        )
-      )
-    }
-    
     # Komposisi wisatawan berdasarkan kategori
-    output$komposisi_kategori <- shiny::renderUI({
+    output$komposisi_kategori <- plotly::renderPlotly({
       
       d <- d_tahun()
       
-      if (nrow(d) == 0) {
-        return(
-          shiny::p(
-            class = "kj-catatan",
-            "Data kategori belum tersedia."
-          )
-        )
-      }
+      df <- d |>
+        dplyr::filter(
+          !is.na(.data$kategori),
+          .data$asal %in% c("WNI", "WNA")
+        ) |>
+        dplyr::group_by(.data$kategori) |>
+        dplyr::group_modify(
+          ~ ringkas_kelompok(.x, "asal")
+        ) |>
+        dplyr::filter(
+          dplyr::n() == 2,
+          all(is.finite(.data$persen)),
+          all(.data$persen >= 0),
+          abs(sum(.data$persen) - 100) < 0.01
+        ) |>
+        dplyr::ungroup()
       
-      kategori <- sort(
-        unique(stats::na.omit(d$kategori))
-      )
-      
-      shiny::tagList(
-        
-        lapply(kategori, function(k) {
-          
-          r <- d |>
-            dplyr::filter(.data$kategori == k) |>
-            ringkas_kelompok("asal")
-          
-          shiny::div(
-            
-            shiny::p(
-              class = "kj-sub",
-              shiny::strong(k)
-            ),
-            
-            tampilan_komposisi(r),
-            
-            shiny::tags$hr()
-          )
-        })
-      )
-    })
-    
-    # Komposisi wisatawan keseluruhan
-    output$komposisi <- shiny::renderUI({
-      
-      tampilan_komposisi(ringkasan())
-      
+      grafik_komposisi_wisatawan(df)
     })
     
     # Catatan kelengkapan data

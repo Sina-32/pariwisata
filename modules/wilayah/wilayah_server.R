@@ -18,8 +18,7 @@ wilayah_server <- function(id, data, selected_year) {
       
       if (nrow(d) == 0) return(NULL)
       
-      r <- ringkas_kelompok(d, "kapanewon") |>
-        dplyr::rename(wilayah = kapanewon)
+      r <- ringkas_kelompok(d, "kapanewon")
       
       r$peringkat <- rank(
         -r$total,
@@ -32,15 +31,12 @@ wilayah_server <- function(id, data, selected_year) {
         selected_year()
       )
       
-      p$tabel <- p$tabel |>
-        dplyr::rename(wilayah = kapanewon)
-      
       r$perubahan <- p$tabel$perubahan[
-        match(r$wilayah, p$tabel$wilayah)
+        match(r$kapanewon, p$tabel$kapanewon)
       ]
       
       list(
-        tabel = r,
+        tabel = dplyr::rename(r, wilayah = kapanewon),
         catatan = p$catatan
       )
     })
