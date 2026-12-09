@@ -66,15 +66,15 @@
   margin: 0;
   padding: 16px 18px;
   cursor: pointer;
-  background: var(--dash-tint, #FAF0EC);
-  border: 2px dashed var(--dash-tint-line, #E3D0C5);
+  background: var(--dash-tint, #F7F7F7);
+  border: 2px dashed var(--dash-tint-line, #D4D4D4);
   border-radius: 12px;
   transition: border-color .15s, background .15s;
 }
 .dash-upload-zone:hover,
 .dash-upload-zone.aktif {
   border-color: var(--sti-secondary);
-  background: #F6E8E0;
+  background: #F0F0F0;
 }
 .dash-upload-zone:focus-within { outline: 2px solid var(--sti-secondary); }
 
@@ -86,7 +86,7 @@
   height: 44px;
   font-size: 18px;
   color: var(--sti-primary);
-  background: #F1DDD2;
+  background: #EDEDED;
   border-radius: 50%;
 }
 

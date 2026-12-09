@@ -3,8 +3,8 @@
    ============================================================ */
 
 :root {
-  --dash-tint: #FAF0EC;
-  --dash-tint-line: #E3D0C5;
+  --dash-tint: #F7F7F7;
+  --dash-tint-line: #D4D4D4;
   --dash-radius: 16px;
 }
 
@@ -47,15 +47,29 @@
 }
 
 .dash-kpi {
+  position: relative;
+  overflow: hidden;
+
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
   padding: 18px 20px;
 
-  background: var(--sti-card);
-  border: 1px solid var(--sti-line);
+  background: #FFFFFF;
+  border: 1px solid var(--sti-border-card);
   border-radius: var(--dash-radius);
+}
+
+/* Garis aksen tipis di bagian atas */
+.dash-kpi::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: var(--sti-primary);
 }
 
 .dash-kpi-head {
@@ -73,15 +87,15 @@
 
 .dash-kpi-ikon {
   flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
 
   display: grid;
   place-items: center;
 
-  border-radius: 10px;
-  background: var(--dash-tint);
-  color: var(--sti-brown);
+  border-radius: 11px;
+  background: var(--sti-primary);
+  color: #FFFFFF;
   font-size: 14px;
 }
 
@@ -309,7 +323,7 @@
 
 .dash-upload-zone:hover,
 .dash-upload-zone.aktif {
-  background: #F5E6DE;
+  background: #F0F0F0;
   border-color: var(--sti-secondary);
 }
 
@@ -322,7 +336,7 @@
   place-items: center;
 
   border-radius: 50%;
-  background: #F0DACE;
+  background: #EDEDED;
   color: var(--sti-brown);
   font-size: 20px;
 }
@@ -549,15 +563,15 @@
   --lh-body: 1.5;
 
   /* Warna teks (kontras terhadap putih) */
-  --text-primary: #3E2723;
+  --text-primary: #3E1E0C;
   --text-secondary: #5F4E43;
   --text-muted: #7A6A5E;
 
   /* Warna tabel */
-  --tbl-accent: #5D4037;
-  --tbl-border: #D9CBBE;
-  --tbl-row-line: #F0E8E0;
-  --tbl-row-hover: #FBF6F2;
+  --tbl-accent: #5B2C12;
+  --tbl-border: #DDDDDD;
+  --tbl-row-line: #EEEEEE;
+  --tbl-row-hover: #F7F7F7;
 
   /* Skala jarak */
   --space-1: 4px;
@@ -1151,7 +1165,7 @@ html body .dash-file-head .dash-unduh:hover {
 .page-header .year-filter .form-select:focus,
 .page-header .year-filter .selectize-input.focus {
   border-color: var(--sti-secondary);
-  box-shadow: 0 0 0 3px rgba(169, 130, 98, 0.18);
+  box-shadow: 0 0 0 3px rgba(91, 44, 18, 0.18);
 }
 
 /* Tiga kartu tetap tiga kolom di layar lebar (sebelumnya 5 kolom) */
@@ -1178,7 +1192,7 @@ html body .dash-file-head .dash-unduh:hover {
   appearance: none;
   -webkit-appearance: none;
   background: var(--sti-card)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%235D4037'/%3E%3C/svg%3E")
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%235B2C12'/%3E%3C/svg%3E")
     no-repeat right 14px center;
   border: 1px solid var(--sti-line);
   border-radius: 10px;
@@ -1197,6 +1211,7 @@ html body .dash-file-head .dash-unduh:hover {
 
 
 /* ============================================================
+<<<<<<< HEAD
    19. BAR FILTER DASHBOARD (Kategori Wisata, Tahun, Bulan)
    ============================================================ */
 
@@ -1384,3 +1399,102 @@ html body .dash-rekap .dash-rekap-unduh:hover {
   background: var(--dash-tint);
   color: var(--sti-brown);
 }
+=======
+   19. HERO BANNER DASHBOARD
+   (blok baru; tidak mengubah blok lain)
+   ============================================================ */
+
+.dash-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 300px;
+  margin: 0 0 16px;
+  overflow: hidden;
+
+  background: var(--sti-card);
+  border: 1px solid var(--sti-line);
+  border-radius: 24px;
+}
+
+.dash-hero-teks {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 50%;
+  max-width: 50%;
+  padding: 32px 36px;
+}
+
+.dash-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 12px;
+
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--sti-primary);
+}
+
+.dash-hero-eyebrow::after {
+  content: "";
+  flex: 0 0 64px;
+  height: 2px;
+  background: var(--sti-primary);
+}
+
+.dash-hero-judul {
+  margin: 0 0 14px;
+
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 700;
+  line-height: 1.08;
+  color: var(--sti-primary);
+}
+
+.dash-hero-deskripsi {
+  max-width: 440px;
+  margin: 0;
+
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--sti-fg);
+}
+
+.dash-hero-foto {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 56%;
+
+  background-image: url("../img/hero-borobudur.jpg");
+  background-size: cover;
+  background-position: center;
+  clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%);
+}
+
+@media (max-width: 800px) {
+  .dash-hero {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .dash-hero-teks {
+    flex: none;
+    max-width: none;
+    padding: 24px 22px 18px;
+  }
+
+  .dash-hero-foto {
+    position: static;
+    width: 100%;
+    height: 190px;
+    clip-path: none;
+  }
+}
+>>>>>>> fitur-bagian-3
