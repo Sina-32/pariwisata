@@ -1229,7 +1229,6 @@ html body .dash-file-head .dash-unduh:hover {
 
 
 /* ============================================================
-<<<<<<< HEAD
    19. BAR FILTER DASHBOARD (Kategori Wisata, Tahun, Bulan)
    ============================================================ */
 
@@ -1417,7 +1416,9 @@ html body .dash-rekap .dash-rekap-unduh:hover {
   background: var(--dash-tint);
   color: var(--sti-brown);
 }
-=======
+
+
+/* ============================================================
    19. HERO BANNER DASHBOARD
    (blok baru; tidak mengubah blok lain)
    ============================================================ */
@@ -1515,7 +1516,6 @@ html body .dash-rekap .dash-rekap-unduh:hover {
     clip-path: none;
   }
 }
->>>>>>> fitur-bagian-3
 
 /* ============================================================
    19b. FILTER DASHBOARD DIPISAH: dataset (Tahun + Wilayah)
