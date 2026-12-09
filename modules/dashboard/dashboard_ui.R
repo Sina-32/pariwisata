@@ -3,7 +3,7 @@
 #   1. Pilihan tahun/periode      -> selectInput "tahun_global" (app.R)
 #   2. Kartu angka (3 kartu)      -> total kunjungan, destinasi, wilayah
 #   4. Area unggah file           -> upload_area_ui()
-#   5. Tabel data yang diunggah   -> panel_data
+#   5. Tabel rekapitulasi         -> panel_rekap
 # Grafik, insight, dan destinasi unggulan sengaja tidak dipasang.
 # ============================================================
 
@@ -93,11 +93,6 @@ filter_dashboard_ui <- function(ns) {
         ),
         FILTER_SEMUA_BULAN
       )
-    ),
-    
-    shiny::textOutput(
-      ns("ket_filter"),
-      container = function(...) shiny::p(class = "dash-ket-filter", ...)
     )
   )
 }
@@ -119,6 +114,81 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
+    # Gaya khusus tabel rekapitulasi
+    shiny::tags$style(shiny::HTML("
+/* ===== Tabel rekapitulasi: rapi dan bisa digeser ke samping ===== */
+html body .dash-rekap table.dataTable thead th,
+html body .dash-rekap table.dataTable tbody td {
+  white-space: nowrap;
+}
+
+html body .dash-rekap table.kj-tabel.dataTable thead th {
+  padding: 12px 16px;
+  vertical-align: middle;
+  line-height: 1.3;
+}
+
+html body .dash-rekap table.kj-tabel.dataTable tbody td {
+  padding: 12px 16px;
+}
+
+/* Lebar minimum tiap kolom, supaya tidak menumpuk */
+html body .dash-rekap table.dataTable thead th:nth-child(1),
+html body .dash-rekap table.dataTable tbody td:nth-child(1) { min-width: 64px; }
+html body .dash-rekap table.dataTable thead th:nth-child(2),
+html body .dash-rekap table.dataTable tbody td:nth-child(2) { min-width: 240px; }
+html body .dash-rekap table.dataTable thead th:nth-child(3),
+html body .dash-rekap table.dataTable tbody td:nth-child(3) { min-width: 130px; }
+html body .dash-rekap table.dataTable thead th:nth-child(4),
+html body .dash-rekap table.dataTable tbody td:nth-child(4) { min-width: 160px; }
+html body .dash-rekap table.dataTable thead th:nth-child(5),
+html body .dash-rekap table.dataTable tbody td:nth-child(5) { min-width: 190px; }
+html body .dash-rekap table.dataTable thead th:nth-child(6),
+html body .dash-rekap table.dataTable tbody td:nth-child(6) { min-width: 190px; }
+html body .dash-rekap table.dataTable thead th:nth-child(7),
+html body .dash-rekap table.dataTable tbody td:nth-child(7) { min-width: 160px; }
+
+/* Judul kolom satu baris, ikon sortir menempel di samping teks */
+html body .dash-rekap table.dataTable thead th div.dt-column-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+html body .dash-rekap table.dataTable thead th.kol-angka div.dt-column-header,
+html body .dash-rekap table.dataTable thead th.dt-type-numeric div.dt-column-header {
+  flex-direction: row-reverse;
+}
+
+html body .dash-rekap table.dataTable thead th.kol-no div.dt-column-header {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+html body .dash-rekap table.dataTable thead th .dt-column-title {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Area geser horizontal */
+html body .dash-rekap .dt-scroll-body,
+html body .dash-rekap .dataTables_scrollBody {
+  border-bottom: 0 !important;
+}
+
+html body .dash-rekap .dt-scroll-body::-webkit-scrollbar,
+html body .dash-rekap .dataTables_scrollBody::-webkit-scrollbar {
+  height: 8px;
+}
+
+html body .dash-rekap .dt-scroll-body::-webkit-scrollbar-thumb,
+html body .dash-rekap .dataTables_scrollBody::-webkit-scrollbar-thumb {
+  background: #D8C9B9;
+  border-radius: 8px;
+}
+")),
+    
     # 2. Area unggah
     upload_area_ui(),
     
@@ -134,28 +204,6 @@ dashboard_ui <- function(id) {
     ),
     
     # 5. Tabel rekapitulasi per destinasi
-    shiny::div(
-      class = "dash-section dash-section-aksi",
-      shiny::div(
-        shiny::h4("Rekapitulasi per Destinasi"),
-        shiny::textOutput(
-          ns("ket_rekap"),
-          container = function(...) shiny::p(class = "dash-panel-desc", ...)
-        )
-      ),
-      shiny::uiOutput(ns("aksi_rekap"))
-    ),
-    shiny::uiOutput(ns("panel_rekap")),
-    
-    # 6. Tabel data yang diunggah (lengkap, per bulan)
-    shiny::div(
-      class = "dash-section",
-      shiny::h4("Data yang Diunggah"),
-      shiny::textOutput(
-        ns("ket_tabel"),
-        container = function(...) shiny::p(class = "dash-panel-desc", ...)
-      )
-    ),
-    shiny::uiOutput(ns("panel_data"))
+    shiny::uiOutput(ns("panel_rekap"))
   )
 }

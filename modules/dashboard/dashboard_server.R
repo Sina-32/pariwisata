@@ -244,41 +244,6 @@ dashboard_server <- function(id, data, selected_year) {
       rekap_per_destinasi(aktif())
     })
     
-    output$ket_rekap <- shiny::renderText({
-      teks <- paste0(
-        "Satu baris untuk setiap destinasi, diurutkan dari total kunjungan ",
-        "tertinggi. Mengikuti filter di atas."
-      )
-      if (ada_data() && ada_ganda()) {
-        teks <- paste(
-          teks,
-          "Perhatian: ada baris ganda pada data ini, sehingga angka bisa",
-          "terhitung dua kali."
-        )
-      }
-      teks
-    })
-    
-    # Tombol unduh hanya muncul bila ada baris untuk diunduh
-    output$aksi_rekap <- shiny::renderUI({
-      if (!ada_data() || nrow(rekap()) == 0) return(NULL)
-      shiny::downloadButton(
-        ns("unduh_rekap"), "Unduh CSV",
-        class = "btn btn-sm dash-btn-unduh"
-      )
-    })
-    
-    output$unduh_rekap <- shiny::downloadHandler(
-      filename = function() {
-        tahun <- selected_year()
-        tahun <- if (length(tahun) == 0 || is.na(tahun[1])) "data" else tahun[1]
-        paste0("rekap_destinasi_", tahun, ".csv")
-      },
-      content = function(file) {
-        readr::write_excel_csv(rekap(), file, na = "")
-      }
-    )
-    
     output$panel_rekap <- shiny::renderUI({
       if (!ada_data()) {
         return(panel_kosong(
@@ -307,11 +272,12 @@ dashboard_server <- function(id, data, selected_year) {
       tabel_interaktif(
         rekap(),
         options = list(
-          searching = TRUE,
+          searching = FALSE,
           ordering = TRUE,
           scrollX = TRUE,
+          autoWidth = FALSE,
           order = list(list(6, "desc")),
-          dom = '<"dash-tabel-bar"f>t<"dash-tabel-foot"ip>',
+          dom = 't<"dash-tabel-foot"ip>',
           
           columnDefs = list(
             # Kolom No.: tidak bisa diurutkan, diisi ulang sesuai urutan tampil
@@ -357,91 +323,7 @@ dashboard_server <- function(id, data, selected_year) {
             decimal = ",",
             emptyTable = "Belum ada data",
             infoEmpty = "Tidak ada data",
-            zeroRecords = "Tidak ada destinasi yang cocok",
-            search = "Cari:",
-            searchPlaceholder = "Nama, wilayah, atau kategori"
-          )
-        )
-      )
-    })
-    
-    # ---------------- Tabel data yang diunggah ----------------
-    
-    # Keterangan di bawah judul tabel
-    output$ket_tabel <- shiny::renderText({
-      "Data setelah pembersihan dan penyesuaian format."
-    })
-    
-    output$panel_data <- shiny::renderUI({
-      if (!ada_data()) {
-        return(panel_kosong(
-          "table-list",
-          "Belum ada data yang diunggah",
-          "Tabel akan muncul setelah file Excel atau CSV dimuat.",
-          polos = TRUE
-        ))
-      }
-      # Satu kartu pembungkus saja
-      shiny::div(
-        class = "dash-panel dash-panel-tabel",
-        DT::DTOutput(ns("tabel_data"))
-      )
-    })
-    
-    output$tabel_data <- DT::renderDT({
-      
-      tabel <- year_data() |>
-        dplyr::arrange(.data$tahun, .data$bulan_num, .data$destinasi, .data$asal) |>
-        dplyr::transmute(
-          Tahun = .data$tahun,
-          Bulan = unname(MONTH_LABELS[as.character(.data$bulan)]),
-          `Nama destinasi` = .data$destinasi,
-          Wilayah = dplyr::coalesce(.data$kapanewon, "Tidak tercatat"),
-          Kategori = .data$kategori,
-          `Asal wisatawan` = .data$asal,
-          `Jumlah kunjungan` = .data$jumlah
-        )
-      
-      tabel_interaktif(
-        tabel,
-        options = list(
-          ordering = TRUE,
-          scrollX = TRUE,
-          # info (kiri) dan pagination (kanan) dibungkus satu baris flex
-          dom = 't<"dash-tabel-foot"ip>',
-          
-          # Kolom ke-7 (indeks 0-based = 6): angka format Indonesia
-          columnDefs = list(list(
-            targets = 6,
-            className = "kol-angka",
-            render = DT::JS(
-              "function(data, type) {",
-              "  if (type !== 'display') return data;",
-              "  if (data === null || data === '') return '\u2014';",
-              "  return new Intl.NumberFormat('id-ID').format(data);",
-              "}"
-            )
-          )),
-          
-          # Teks info: "Menampilkan 1 sampai 10 dari 10.200 baris"
-          infoCallback = DT::JS(
-            "function(settings, start, end, max, total, pre) {",
-            "  var f = new Intl.NumberFormat('id-ID');",
-            "  if (total === 0) return 'Tidak ada data';",
-            "  var teks = 'Menampilkan ' + f.format(start) + ' sampai ' +",
-            "             f.format(end) + ' dari ' + f.format(total) + ' baris';",
-            "  if (max !== total) teks += ' (difilter dari ' + f.format(max) + ' baris)';",
-            "  return teks;",
-            "}"
-          ),
-          
-          language = list(
-            thousands = ".",
-            decimal = ",",
-            emptyTable = "Belum ada data",
-            infoEmpty = "Tidak ada data",
-            zeroRecords = "Tidak ada baris yang cocok",
-            search = "Cari:"
+            zeroRecords = "Tidak ada destinasi yang cocok"
           )
         )
       )
