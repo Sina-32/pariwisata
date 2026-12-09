@@ -3,7 +3,6 @@ tren_ui <- function(id) {
   ns <- shiny::NS(id)
   
   shiny::tagList(
-
     shiny::div(
       class = "kj-halaman kj-tren",
       
@@ -41,43 +40,18 @@ tren_ui <- function(id) {
         shiny::div(
           class = "kj-catatan-grafik",
           shiny::textOutput(ns("statistik_bulanan"))
-        ),
-        
-        # Rincian data bulanan
-        shiny::tags$details(
-          class = "kj-rincian",
-          
-          shiny::tags$summary(
-            "Lihat rincian data bulanan"
-          ),
-          
-          shiny::div(
-            class = "app-pagination",
-            
-            DT::DTOutput(ns("tabel_bulanan"))
-          ),
-          
-          shiny::p(
-            class = "kj-catatan",
-            paste(
-              "Tanda (-) berarti perubahan tidak dapat dihitung",
-              "karena tidak terdapat bulan pembanding dalam tahun terpilih,",
-              "data bulan berjalan atau sebelumnya tidak tersedia,",
-              "atau jumlah kunjungan bulan sebelumnya bernilai nol."
-            )
-          )
-        )  
+        )
       ),
       
-      # Rekomendasi periode kunjungan
+      # Pola keramaian kunjungan
       shiny::div(
         class = "kj-panel",
         
-        shiny::h4("Rekomendasi Periode Kunjungan"),
+        shiny::h4("Pola Keramaian Kunjungan"),
         
         shiny::p(
           class = "kj-sub",
-          "Identifikasi periode relatif ramai dan sepi berdasarkan data historis tahun terpilih."
+          "Klasifikasi tingkat kunjungan bulanan berdasarkan data historis tahun terpilih."
         ),
         
         shiny::uiOutput(ns("rekomendasi")),
@@ -85,9 +59,9 @@ tren_ui <- function(id) {
         shiny::p(
           class = "kj-catatan",
           paste(
-            "Klasifikasi menggunakan kuartil jumlah",
-            "kunjungan bulanan, bukan prediksi",
-            "keramaian aktual."
+            "Klasifikasi berdasarkan kuartil jumlah kunjungan bulanan.",
+            "Hasil menggambarkan kondisi historis,",
+            "bukan prediksi keramaian aktual."
           )
         )
       ),
@@ -111,7 +85,10 @@ tren_ui <- function(id) {
           height = "300px"
         ),
         
-        shiny::uiOutput(ns("perubahan"))
+        shiny::div(
+          class = "kj-catatan-grafik",
+          "Persentase perubahan dihitung terhadap tahun sebelumnya apabila data memenuhi ketentuan kesebandingan."
+        )
       ),
       
       # Catatan kualitas data

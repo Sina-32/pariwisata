@@ -61,48 +61,10 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       )
     }
     
-    # Empat kartu statistik profil wisatawan
+    # Dua kartu statistik profil wisatawan
     output$kartu <- shiny::renderUI({
       
       r <- ringkasan()
-      
-      tertinggi_wni <- destinasi_tertinggi_asal(
-        d_tahun(), "WNI"
-      )
-      
-      tertinggi_wna <- destinasi_tertinggi_asal(
-        d_tahun(), "WNA"
-      )
-      
-      # Kartu destinasi tertinggi
-      kartu_destinasi <- function(t, asal_pilih) {
-        
-        if (nrow(t) == 0) {
-          return(
-            kartu_angka(
-              paste("Destinasi", asal_pilih, "tertinggi"),
-              "Tidak tersedia",
-              "Tidak ada destinasi dengan data lengkap 12 bulan.",
-              ikon = "map-marker-alt"
-            )
-          )
-        }
-        
-        nama <- paste(
-          paste0(t$destinasi, " (", t$kapanewon, ")"),
-          collapse = "; "
-        )
-        
-        kartu_angka(
-          paste("Destinasi", asal_pilih, "tertinggi"),
-          nama,
-          paste(
-            fmt_number(t$total[1]),
-            "kunjungan", asal_pilih
-          ),
-          ikon = "map-marker-alt"
-        )
-      }
       
       shiny::div(
         class = "kj-kartu-baris dua",
@@ -147,11 +109,7 @@ profil_wisatawan_server <- function(id, data, selected_year) {
           ),
           
           ikon = "globe"
-        ),
-        
-        kartu_destinasi(tertinggi_wni, "WNI"),
-        
-        kartu_destinasi(tertinggi_wna, "WNA")
+        )
       )
     })
     
@@ -168,105 +126,12 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       grafik_batang_asal(b)
     })
     
-    # Tampilan komposisi WNI dan WNA
-    tampilan_komposisi <- function(r) {
-      
-      wni <- ambil(r, "WNI", "persen")
-      wna <- ambil(r, "WNA", "persen")
-      
-      if (
-        any(!is.finite(c(wni, wna))) ||
-        any(c(wni, wna) < 0) ||
-        abs(wni + wna - 100) > 0.01
-      ) {
-        return(
-          shiny::p(
-            class = "kj-catatan",
-            paste(
-              "Komposisi tidak tersedia karena",
-              "data salah satu kelompok tidak tersedia",
-              "atau total kunjungan bernilai nol."
-            )
-          )
-        )
-      }
-      
-      shiny::tagList(
-        
-        shiny::div(
-          class = "kj-komposisi",
-          
-          shiny::div(
-            class = "kj-komposisi-wni",
-            style = paste0("width: ", wni, "%;")
-          ),
-          
-          shiny::div(
-            class = "kj-komposisi-wna",
-            style = paste0("width: ", wna, "%;")
-          )
-        ),
-        
-        shiny::div(
-          class = "kj-komposisi-label",
-          
-          shiny::span(
-            paste("WNI", fmt_percent(wni, digits = 2))
-          ),
-          
-          shiny::span(
-            paste("WNA", fmt_percent(wna, digits = 2))
-          )
-        )
-      )
-    }
-    
     # Komposisi wisatawan berdasarkan kategori
-    output$komposisi_kategori <- shiny::renderUI({
+    output$komposisi_kategori <- plotly::renderPlotly({
       
-      d <- d_tahun()
-      
-      if (nrow(d) == 0) {
-        return(
-          shiny::p(
-            class = "kj-catatan",
-            "Data kategori belum tersedia."
-          )
-        )
-      }
-      
-      kategori <- sort(
-        unique(stats::na.omit(d$kategori))
+      grafik_komposisi_wisatawan(
+        ringkas_komposisi_wisatawan(d_tahun())
       )
-      
-      shiny::tagList(
-        
-        lapply(kategori, function(k) {
-          
-          r <- d |>
-            dplyr::filter(.data$kategori == k) |>
-            ringkas_kelompok("asal")
-          
-          shiny::div(
-            
-            shiny::p(
-              class = "kj-sub",
-              shiny::strong(k)
-            ),
-            
-            tampilan_komposisi(r),
-            
-            shiny::tags$hr()
-          )
-        })
-      )
-    })
-    
-    # Komposisi wisatawan keseluruhan
-    output$komposisi <- shiny::renderUI({
-      
-      tampilan_komposisi(ringkasan())
-      
     })
     
     # Catatan kelengkapan data
@@ -277,15 +142,9 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       paste0(
         "Sel kosong: ",
         sum(is.na(d$jumlah)),
-        
         " (tidak dihitung sebagai nol). ",
-        
         "Persentase dihitung dari total kunjungan ",
-        "WNI dan WNA yang tercatat. ",
-        
-        "Destinasi tertinggi dibandingkan ",
-        "berdasarkan data lengkap 12 bulan ",
-        "pada masing-masing kelompok wisatawan."
+        "WNI dan WNA yang tercatat."
       )
     })
   })

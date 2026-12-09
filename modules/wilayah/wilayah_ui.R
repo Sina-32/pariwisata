@@ -66,10 +66,8 @@ wilayah_ui <- function(id) {
           class = "kj-catatan-grafik",
           paste(
             "Arahkan kursor pada batang untuk melihat",
-            "kategori, jumlah, dan persentase kunjungan.",
-            "Persentase dihitung dari kunjungan tercatat",
-            "pada masing-masing wilayah.",
-            "Wilayah dengan total kategori yang tidak tersedia",
+            "jumlah dan persentase kunjungan.",
+            "Wilayah dengan komposisi yang tidak tersedia",
             "atau total kunjungan nol tidak ditampilkan."
           )
         )
