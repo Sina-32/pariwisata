@@ -1,4 +1,3 @@
-
 /* ============================================================
    STYLE KHUSUS ANALISIS KUNJUNGAN
    ============================================================ */
@@ -16,47 +15,4 @@
 .kj-profil > .shiny-html-output {
   width: 100%;
   min-width: 0;
-}
-
-
-/* 3. Komposisi wisatawan */
-
-.kj-komposisi {
-  display: flex;
-  width: 100%;
-  height: 30px;
-
-  margin: 16px 0 12px;
-
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.kj-komposisi-wni {
-  background: var(--sti-primary);
-}
-
-.kj-komposisi-wna {
-  background: var(--sti-gold);
-}
-
-.kj-komposisi-label {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-
-  gap: 12px;
-  font-size: 13px;
-  color: var(--sti-fg);
-}
-
-
-/* 4. Responsivitas komposisi wisatawan */
-
-@media (max-width: 576px) {
-
-  .kj-komposisi-label {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
 }

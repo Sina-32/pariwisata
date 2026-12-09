@@ -302,8 +302,8 @@ ui <- shiny::fluidPage(
           ),
           
           shiny::div(
-            shiny::strong("Pariwisata"),
-            shiny::span("Analytics")
+            shiny::strong("Nusa Wisata"),
+            shiny::span("Analitik Pariwisata Nusantara")
           )
         ),
         

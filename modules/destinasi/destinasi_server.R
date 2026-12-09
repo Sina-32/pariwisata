@@ -7,8 +7,7 @@
 #   statistics.R       : calc_descriptive
 #   components.R       : kartu_angka, tabel_kunjungan
 #   visualization.R    : grafik_batang, grafik_kosong, WARNA, ...
-#   tampilan_kunjungan : grafik_garis_bulanan, grafik_batang_asal,
-#                        grafik_batang_tahunan
+#   tampilan_kunjungan : grafik_garis_bulanan, grafik_batang_asal
 #   config.R           : PAGINATION_DEFAULT
 #
 # Identitas destinasi = nama destinasi + wilayah.
@@ -53,11 +52,7 @@ dest_label <- function(d) paste(d$destinasi, "\u2014", d$wilayah)
 
 # Persentase perubahan; hanya dihitung jika tahun sebelumnya > 0.
 dest_growth <- function(current, previous) {
-  ifelse(
-    !is.na(current) & !is.na(previous) & previous > 0,
-    100 * (current - previous) / previous,
-    NA_real_
-  )
+  hitung_persen_perubahan(current, previous)
 }
 
 # Perubahan hanya dihitung jika sel data yang tercatat pada dua
@@ -412,8 +407,9 @@ destinasi_server <- function(id, data, selected_year) {
       d$rank <- NA_integer_
       idx_lengkap <- which(d$lengkap & !is.na(d$total))
       if (length(idx_lengkap) > 0L) {
-        d$rank[idx_lengkap] <- dplyr::min_rank(dplyr::desc(d$total[idx_lengkap]))
-      }
+        d$rank[idx_lengkap] <- hitung_peringkat(
+          d$total[idx_lengkap]
+        )      }
       d$label <- dest_label(d)
       d[order(is.na(d$rank), d$rank, d$destinasi, d$wilayah), , drop = FALSE]
     })
@@ -449,7 +445,6 @@ destinasi_server <- function(id, data, selected_year) {
       if (nrow(d) == 0L) return(NULL)
       
       lengkap <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
-      total_lengkap <- if (nrow(lengkap) > 0L) safe_sum(lengkap$total) else NA_real_
       
       kartu_tinggi <- if (nrow(lengkap) == 0L) {
         kartu_angka(
@@ -464,7 +459,8 @@ destinasi_server <- function(id, data, selected_year) {
         )
       }
       
-      # Nilai terendah hanya dibandingkan pada destinasi dengan cakupan lengkap.
+      # Jika nilai terendah sama pada beberapa destinasi, tampilkan satu
+      # nama utama dan jumlah destinasi lainnya. Hover menampilkan seluruh nama.
       kartu_rendah <- if (nrow(lengkap) == 0L) {
         kartu_angka(
           "Kunjungan terendah", "Tidak tersedia",
@@ -472,31 +468,45 @@ destinasi_server <- function(id, data, selected_year) {
         )
       } else {
         rendah <- lengkap[lengkap$total == min(lengkap$total), , drop = FALSE]
-        if (nrow(rendah) == 1L) {
-          kartu_angka(
-            "Kunjungan terendah", rendah$destinasi[1],
-            paste(fmt_number(rendah$total[1]), "kunjungan"), ikon = "arrow-down"
-          )
+        daftar_nama <- sort(unique(paste(rendah$destinasi, rendah$wilayah, sep = " — ")))
+        label_utama <- sub(" — .*", "", daftar_nama[1])
+        label_tambahan <- if (length(daftar_nama) > 1L) {
+          paste0(" +", length(daftar_nama) - 1L)
         } else {
-          kartu_angka(
-            "Kunjungan terendah", paste(nrow(rendah), "destinasi"),
-            paste0(
-              fmt_number(rendah$total[1]), " kunjungan: ",
-              paste(short_labels(rendah$destinasi), collapse = ", ")
-            ), ikon = "arrow-down"
-          )
+          ""
         }
+        
+        shiny::div(
+          class = "kj-kartu",
+          title = paste(daftar_nama, collapse = "\n"),
+          `aria-label` = paste(daftar_nama, collapse = ", "),
+          shiny::div(
+            class = "kj-kartu-header",
+            shiny::span(class = "kj-kartu-judul", "Kunjungan terendah"),
+            shiny::span(class = "kj-kartu-ikon", shiny::icon("arrow-down"))
+          ),
+          shiny::tags$strong(
+            class = "kj-kartu-nilai",
+            title = paste(daftar_nama, collapse = "\n"),
+            `aria-label` = paste(daftar_nama, collapse = ", "),
+            paste0(label_utama, label_tambahan)
+          ),
+          shiny::tags$span(
+            class = "kj-kartu-catatan",
+            title = paste(daftar_nama, collapse = "\n"),
+            paste(
+              fmt_number(rendah$total[1]),
+              "kunjungan · arahkan kursor untuk melihat daftar lengkap"
+            )
+          )
+        )
       }
       
       shiny::div(
-        class = "kj-kartu-baris",
+        class = "kj-kartu-baris tiga",
         kartu_angka(
           "Destinasi tercatat", fmt_number(nrow(d)),
           paste(sum(d$lengkap), "dengan data lengkap"), ikon = "map-marker-alt"
-        ),
-        kartu_angka(
-          "Total kunjungan (data lengkap)", fmt_number(total_lengkap),
-          "Hanya destinasi dengan data lengkap pada filter aktif", ikon = "users"
         ),
         kartu_tinggi,
         kartu_rendah
@@ -514,10 +524,12 @@ destinasi_server <- function(id, data, selected_year) {
         return(grafik_kosong("Data destinasi belum tersedia"))
       }
       
-      semua <- sum(d$total)
+      d$persen <- hitung_persentase(
+        d$total,
+        na.rm = FALSE
+      )
       top <- utils::head(d[order(-d$total), , drop = FALSE], 10)
-      
-      kontribusi <- if (semua > 0) 100 * top$total / semua else rep(NA_real_, nrow(top))
+      kontribusi <- top$persen
       
       grafik_batang(
         label = factor(top$label, levels = rev(top$label)),
@@ -629,24 +641,8 @@ destinasi_server <- function(id, data, selected_year) {
       tinggi <- dest_bulan_ekstrem(m, max)
       rendah <- dest_bulan_ekstrem(m, min)
       
-      growth_nilai <- if (!is.na(s$growth[1])) {
-        fmt_perubahan(s$growth[1])
-      } else {
-        "Tidak tersedia"
-      }
-      
-      growth_catatan <- if (!is.na(s$growth[1])) {
-        paste("Dibanding", s$tahun[1] - 1L)
-      } else if (!isTRUE(s$ada_sebelumnya[1])) {
-        "Data tahun sebelumnya tidak tersedia"
-      } else if (is.na(s$previous[1]) || s$previous[1] <= 0) {
-        "Total tahun sebelumnya nol atau kosong"
-      } else {
-        "Cakupan data berbeda dengan tahun sebelumnya"
-      }
-      
       shiny::div(
-        class = "kj-kartu-baris",
+        class = "kj-kartu-baris tiga",
         style = "margin-top: 8px;",
         
         kartu_angka(
@@ -658,7 +654,7 @@ destinasi_server <- function(id, data, selected_year) {
         
         kartu_angka(
           "Rata-rata bulanan", fmt_number(st$mean),
-          paste("Dari", st$n, "bulan tercatat"), ikon = "chart-bar"
+          paste("Dari", st$n, "bulan dengan total lengkap"), ikon = "chart-bar"
         ),
         
         kartu_angka(
@@ -673,14 +669,7 @@ destinasi_server <- function(id, data, selected_year) {
         
         kartu_angka("Bulan tertinggi", tinggi$nilai, tinggi$catatan, ikon = "arrow-up"),
         
-        kartu_angka("Bulan terendah", rendah$nilai, rendah$catatan, ikon = "arrow-down"),
-        
-        kartu_angka("Perubahan tahunan", growth_nilai, growth_catatan, ikon = "chart-line"),
-        
-        kartu_angka(
-          "Bulan lengkap", paste0(sum(m$status == "Lengkap"), "/12"),
-          s$status[1], ikon = "map-marker-alt"
-        )
+        kartu_angka("Bulan terendah", rendah$nilai, rendah$catatan, ikon = "arrow-down")
       )
     })
     
@@ -691,7 +680,8 @@ destinasi_server <- function(id, data, selected_year) {
       paste0(
         "Total bulanan adalah penjumlahan WNI dan WNA pada bulan yang keduanya lengkap. ",
         "Statistik bulanan menggunakan bulan dengan total lengkap. Sel kosong tidak dianggap nol. ",
-        "Perubahan tahunan hanya dihitung jika kedua tahun lengkap dan cakupan datanya sama."
+        "Perkembangan tahunan ditampilkan pada grafik dan tabel Perkembangan Antar Tahun; ",
+        "persentase hanya tersedia jika kedua tahun lengkap dan cakupan datanya sama."
       )
     })
     
@@ -727,11 +717,21 @@ destinasi_server <- function(id, data, selected_year) {
         return(grafik_kosong("Data WNI dan WNA belum tersedia"))
       }
       
-      grafik_batang_asal(data.frame(
+      df <- data.frame(
         bulan_num = rep(1:12, 2),
         asal = rep(c("WNI", "WNA"), each = 12),
         total = c(m$wni, m$wna)
-      ))
+      ) |>
+        dplyr::group_by(.data$bulan_num) |>
+        dplyr::mutate(
+          persen = hitung_persentase(
+            .data$total,
+            na.rm = FALSE
+          )
+        ) |>
+        dplyr::ungroup()
+      
+      grafik_batang_asal(df)
     })
     
     output$origin_summary <- shiny::renderText({
@@ -745,37 +745,69 @@ destinasi_server <- function(id, data, selected_year) {
         return("Komposisi WNI dan WNA tidak dapat diringkas karena ada bulan yang belum lengkap.")
       }
       
+      persen <- hitung_persentase(
+        c(wni, wna),
+        na.rm = FALSE
+      )
+      
       paste0(
-        "WNI ", fmt_number(wni), " (", fmt_percent(100 * wni / semua, 2), ")",
-        " \u00b7 WNA ", fmt_number(wna), " (", fmt_percent(100 * wna / semua, 2), ")"
+        "WNI ", fmt_number(wni), " (",
+        fmt_percent(persen[1], 2), ")",
+        " \u00b7 WNA ", fmt_number(wna), " (",
+        fmt_percent(persen[2], 2), ")"
       )
     })
     
     output$annual_plot <- plotly::renderPlotly({
       h <- history()
-      
       h <- h[h$lengkap & !is.na(h$total), , drop = FALSE]
+      
       if (nrow(h) < 2L) {
         return(grafik_kosong("Belum tersedia dua tahun dengan data destinasi lengkap"))
       }
       
-      grafik_batang_tahunan(h[, c("tahun", "total")], selected_year())
+      perubahan_hover <- vapply(h$growth, function(x) {
+        if (length(x) == 0L || is.na(x)) "Belum tersedia" else fmt_perubahan(x)
+      }, character(1))
+      
+      hover <- paste0(
+        "Tahun ", h$tahun,
+        "<br>Jumlah kunjungan: ", vapply(h$total, fmt_number, character(1)),
+        "<br>Perkembangan dari tahun sebelumnya: ", perubahan_hover
+      )
+      
+      tahun_pilih <- selected_year()
+      warna_batang <- if (
+        length(tahun_pilih) == 1L && !is.na(tahun_pilih)
+      ) {
+        ifelse(h$tahun == as.integer(tahun_pilih), WARNA$primary, WARNA$beige)
+      } else {
+        WARNA$primary
+      }
+      
+      grafik_batang(
+        label = as.character(h$tahun),
+        total = h$total,
+        warna = warna_batang,
+        hovertext = hover,
+        xaxis = list(type = "category")
+      )
     })
     
     output$annual_table <- shiny::renderUI({
       h <- history()
       if (nrow(h) == 0L) return(NULL)
       
+      total_tampil <- ifelse(h$lengkap, h$total, NA_real_)
+      
       tabel_kunjungan(data.frame(
         Tahun = h$tahun,
-        Kategori = h$kategori,
-        `Jumlah tercatat` = vapply(h$total, fmt_number, character(1)),
-        Perubahan = fmt_perubahan(h$growth),
+        `Jumlah kunjungan` = vapply(total_tampil, fmt_number, character(1)),
+        `Perkembangan (%)` = fmt_perubahan(h$growth),
         Status = h$status,
         check.names = FALSE
       ))
     })
-    
     
     # ----------------------------------------------------------
     # Catatan data
