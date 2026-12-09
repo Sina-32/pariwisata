@@ -55,6 +55,39 @@ tren_ui <- function(id) {
             class = "app-pagination",
             
             DT::DTOutput(ns("tabel_bulanan"))
+          ),
+          
+          shiny::p(
+            class = "kj-catatan",
+            paste(
+              "Tanda (-) berarti perubahan tidak dapat dihitung",
+              "karena tidak terdapat bulan pembanding dalam tahun terpilih,",
+              "data bulan berjalan atau sebelumnya tidak tersedia,",
+              "atau jumlah kunjungan bulan sebelumnya bernilai nol."
+            )
+          )
+        )  
+      ),
+      
+      # Rekomendasi periode kunjungan
+      shiny::div(
+        class = "kj-panel",
+        
+        shiny::h4("Rekomendasi Periode Kunjungan"),
+        
+        shiny::p(
+          class = "kj-sub",
+          "Identifikasi periode relatif ramai dan sepi berdasarkan data historis tahun terpilih."
+        ),
+        
+        shiny::uiOutput(ns("rekomendasi")),
+        
+        shiny::p(
+          class = "kj-catatan",
+          paste(
+            "Klasifikasi menggunakan kuartil jumlah",
+            "kunjungan bulanan, bukan prediksi",
+            "keramaian aktual."
           )
         )
       ),

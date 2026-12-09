@@ -101,31 +101,29 @@ tren_server <- function(id, data, selected_year) {
       grafik_garis_bulanan(b)
     })
     
-    
     # Keterangan statistik di bawah grafik bulanan
     output$statistik_bulanan <- shiny::renderText({
       
       b <- bulanan()
-      
       s <- calc_descriptive(b$total)
       
       paste0(
+        "Garis putus-putus menunjukkan rata-rata bulanan. ",
         "Standar deviasi (sampel): ",
+        
         if (is.na(s$sd)) {
           "Tidak tersedia"
         } else {
           paste(fmt_number(s$sd, digits = 1), "kunjungan")
         },
+        
         ". Bulan yang dihitung: ",
         s$n,
         " dari 12 bulan."
       )
     })
     
-    
-    
     # Tabel rincian data bulanan
-    
     output$tabel_bulanan <- DT::renderDT({
       
       b <- bulanan()
@@ -142,10 +140,64 @@ tren_server <- function(id, data, selected_year) {
           character(1)
         ),
         
+        "Perubahan bulanan" = fmt_perubahan(
+          hitung_perubahan_bulanan(b)
+        ),
+        
         check.names = FALSE
       )
       
       tabel_interaktif(tabel)
+    })
+    
+    # Rekomendasi periode kunjungan
+    output$rekomendasi <- shiny::renderUI({
+      
+      b <- bulanan()
+      
+      periode <- klasifikasi_periode(b)
+      
+      if (all(is.na(periode))) {
+        return(
+          shiny::p(
+            class = "kj-catatan",
+            "Data belum mencukupi untuk menentukan periode kunjungan."
+          )
+        )
+      }
+      
+      nama_bulan <- unname(
+        MONTH_LABELS[as.character(b$bulan)]
+      )
+      
+      ambil_bulan <- function(status) {
+        
+        bulan <- nama_bulan[which(periode == status)]
+        
+        if (length(bulan) == 0) {
+          return("Tidak teridentifikasi")
+        }
+        
+        paste(bulan, collapse = ", ")
+      }
+      
+      shiny::div(
+        class = "kj-kartu-baris dua",
+        
+        kartu_angka(
+          "Periode relatif sepi",
+          ambil_bulan("Relatif sepi"),
+          "Alternatif waktu untuk menghindari keramaian.",
+          ikon = "calendar-check"
+        ),
+        
+        kartu_angka(
+          "Periode relatif ramai",
+          ambil_bulan("Relatif ramai"),
+          "Periode dengan kunjungan relatif tinggi.",
+          ikon = "users"
+        )
+      )
     })
     
     # Grafik batang total per tahun

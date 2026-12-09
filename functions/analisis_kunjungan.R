@@ -113,3 +113,144 @@ total_per_tahun <- function(data) {
   }
   d
 }
+
+# 6. Persentase perubahan kunjungan bulanan
+hitung_perubahan_bulanan <- function(b) {
+  
+  sebelumnya <- dplyr::lag(b$total)
+  
+  dplyr::if_else(
+    is.finite(b$total) &
+      is.finite(sebelumnya) &
+      sebelumnya > 0,
+    
+    100 * (b$total - sebelumnya) / sebelumnya,
+    
+    NA_real_
+  )
+}
+
+# 7. Klasifikasi periode kunjungan berdasarkan kuartil
+klasifikasi_periode <- function(b) {
+  
+  valid <- is.finite(b$total)
+  nilai <- b$total[valid]
+  
+  hasil <- rep(NA_character_, nrow(b))
+  
+  if (length(nilai) < 4) {
+    return(hasil)
+  }
+  
+  q <- stats::quantile(
+    nilai,
+    probs = c(0.25, 0.75),
+    names = FALSE
+  )
+  
+  hasil[valid] <- "Normal"
+  
+  if (q[1] < q[2]) {
+    hasil[valid & b$total <= q[1]] <- "Relatif sepi"
+    hasil[valid & b$total >= q[2]] <- "Relatif ramai"
+  }
+  
+  hasil
+}
+
+# Ringkasan bulanan berdasarkan asal wisatawan
+ringkas_asal_bulanan <- function(data) {
+  
+  data |>
+    dplyr::filter(.data$asal %in% c("WNI", "WNA")) |>
+    dplyr::group_by(.data$bulan_num, .data$asal) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      .groups = "drop"
+    ) |>
+    tidyr::complete(
+      bulan_num = 1:12,
+      asal = c("WNI", "WNA")
+    ) |>
+    dplyr::arrange(.data$bulan_num)
+}
+
+# Destinasi tertinggi berdasarkan asal wisatawan
+destinasi_tertinggi_asal <- function(data, asal_pilih) {
+  
+  data |>
+    dplyr::filter(.data$asal == asal_pilih) |>
+    dplyr::group_by(
+      .data$destinasi,
+      .data$kapanewon
+    ) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      lengkap = dplyr::n() == 12 &&
+        dplyr::n_distinct(.data$bulan_num) == 12 &&
+        all(is.finite(.data$jumlah)),
+      .groups = "drop"
+    ) |>
+    dplyr::filter(
+      .data$lengkap,
+      is.finite(.data$total)
+    ) |>
+    dplyr::slice_max(
+      order_by = .data$total,
+      n = 1,
+      with_ties = TRUE
+    )
+}
+
+# Ringkasan kunjungan bulanan berdasarkan kategori
+ringkas_kategori_bulanan <- function(data) {
+  
+  data |>
+    dplyr::filter(!is.na(.data$kategori)) |>
+    dplyr::group_by(
+      .data$bulan_num,
+      .data$kategori
+    ) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      .groups = "drop"
+    ) |>
+    tidyr::complete(
+      bulan_num = 1:12,
+      kategori
+    ) |>
+    dplyr::arrange(.data$kategori, .data$bulan_num)
+}
+
+# Komposisi kunjungan kategori per wilayah
+ringkas_komposisi_wilayah <- function(data) {
+  
+  data |>
+    dplyr::rename(wilayah = kapanewon) |>
+    dplyr::filter(
+      !is.na(.data$wilayah),
+      !is.na(.data$kategori)
+    ) |>
+    dplyr::group_by(
+      .data$wilayah,
+      .data$kategori
+    ) |>
+    dplyr::summarise(
+      total = safe_sum(.data$jumlah),
+      .groups = "drop"
+    ) |>
+    dplyr::group_by(.data$wilayah) |>
+    dplyr::mutate(
+      total_wilayah = sum(.data$total),
+      
+      persen = dplyr::if_else(
+        is.finite(.data$total_wilayah) &
+          .data$total_wilayah > 0,
+        
+        100 * .data$total / .data$total_wilayah,
+        
+        NA_real_
+      )
+    ) |>
+    dplyr::ungroup()
+}
