@@ -13,7 +13,7 @@
 # Tahun yang tidak lengkap tidak dipakai pada ringkasan kumulatif.
 pel_unit_tahun <- function(data) {
   d <- normalisasi_data_wilayah(data)
-
+  
   kosong_kategori <- tibble::tibble(
     tahun = integer(),
     destinasi = character(),
@@ -33,18 +33,18 @@ pel_unit_tahun <- function(data) {
     key = character(),
     key_year = character()
   )
-
+  
   kosong_destinasi <- tibble::tibble(
     tahun = integer(), destinasi = character(), wilayah = character(),
     kategori = character(), key = character(), key_year = character(),
     n_kategori = integer(), n_kosong = integer(), lengkap = logical(),
     total = double(), wni = double(), wna = double()
   )
-
+  
   if (is.null(d) || nrow(d) == 0L) {
     return(list(kategori = kosong_kategori, destinasi = kosong_destinasi))
   }
-
+  
   d$tahun <- as.integer(d$tahun)
   d$bulan_num <- as.integer(d$bulan_num)
   d$asal <- toupper(trimws(as.character(d$asal)))
@@ -52,7 +52,7 @@ pel_unit_tahun <- function(data) {
   d$wilayah <- trimws(as.character(d$wilayah))
   d$destinasi <- trimws(as.character(d$destinasi))
   d$asal <- toupper(trimws(as.character(d$asal)))
-
+  
   d <- d[
     !is.na(d$tahun) &
       !is.na(d$destinasi) & nzchar(d$destinasi) &
@@ -61,11 +61,11 @@ pel_unit_tahun <- function(data) {
     ,
     drop = FALSE
   ]
-
+  
   if (nrow(d) == 0L) {
     return(list(kategori = kosong_kategori, destinasi = kosong_destinasi))
   }
-
+  
   per_kategori <- d |>
     dplyr::group_by(
       .data$tahun, .data$destinasi, .data$wilayah, .data$kategori
@@ -100,7 +100,7 @@ pel_unit_tahun <- function(data) {
         .data$kategori, sep = "|||"
       )
     )
-
+  
   per_destinasi <- per_kategori |>
     dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
     dplyr::summarise(
@@ -120,7 +120,7 @@ pel_unit_tahun <- function(data) {
       key = paste(.data$destinasi, .data$wilayah, sep = "|||"),
       key_year = paste(.data$tahun, .data$key, sep = "|||")
     )
-
+  
   list(kategori = per_kategori, destinasi = per_destinasi)
 }
 
@@ -141,20 +141,20 @@ pel_group_years <- function(units, group) {
     x <- units$destinasi
     x$unit_key <- x$key
     x$nilai <- x$total
-
+    
     if (group == "wilayah") {
       x$obj <- as.character(x$wilayah)
     } else {
       x$obj <- paste(x$destinasi, "\u2014", x$wilayah)
     }
   }
-
+  
   x <- x[
     !is.na(x$obj) & trimws(x$obj) != "",
     ,
     drop = FALSE
   ]
-
+  
   if (nrow(x) == 0L) {
     return(tibble::tibble(
       tahun = integer(), obj = character(), n_destinasi = integer(),
@@ -162,7 +162,7 @@ pel_group_years <- function(units, group) {
       dest_keys = list()
     ))
   }
-
+  
   x |>
     dplyr::group_by(.data$tahun, .data$obj) |>
     dplyr::summarise(
@@ -191,7 +191,7 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
   }
   units <- pel_unit_tahun(d)
   per_tahun <- pel_group_years(units, group)
-
+  
   if (nrow(per_tahun) == 0L) {
     return(list(
       tabel = tibble::tibble(),
@@ -199,9 +199,9 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
       catatan = "Belum ada data yang dapat dianalisis."
     ))
   }
-
+  
   objek <- unique(per_tahun$obj)
-
+  
   rows <- lapply(objek, function(nama) {
     semua <- per_tahun[per_tahun$obj == nama, , drop = FALSE]
     valid <- semua[
@@ -209,7 +209,7 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
       ,
       drop = FALSE
     ]
-
+    
     tahun_pakai <- sort(unique(valid$tahun))
     total <- if (nrow(valid) > 0L) sum(valid$total) else NA_real_
     jumlah_destinasi_tahun <- if (nrow(valid) > 0L) {
@@ -219,7 +219,7 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
     }
     keys <- if (nrow(semua) > 0L) unique(unlist(semua$dest_keys)) else character()
     jumlah_destinasi <- length(keys)
-
+    
     tren <- NA_real_
     if (length(tahun_pakai) >= 2L) {
       awal <- valid[which.min(valid$tahun), , drop = FALSE]
@@ -229,7 +229,7 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
         tren <- 100 * (akhir$total[1] - awal$total[1]) / awal$total[1]
       }
     }
-
+    
     tren_text <- if (is.na(tren)) {
       "Belum tersedia"
     } else if (tren > 0) {
@@ -239,7 +239,7 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
     } else {
       "Stabil"
     }
-
+    
     tibble::tibble(
       obj = nama,
       n_destinasi = jumlah_destinasi,
@@ -263,10 +263,10 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
       }
     )
   })
-
+  
   tabel <- dplyr::bind_rows(rows)
   total_semua <- sum(tabel$total, na.rm = TRUE)
-
+  
   # Kontribusi hanya dihitung bila setiap objek memiliki setidaknya
   # satu tahun lengkap. Kolom tahun_dipakai memperlihatkan perbedaan cakupan.
   if (total_semua > 0) {
@@ -278,10 +278,10 @@ pel_ringkas_semua_tahun <- function(data, group, exclude_key = NULL) {
   } else {
     tabel$kontribusi <- NA_real_
   }
-
+  
   tabel <- tabel |>
     dplyr::arrange(dplyr::desc(.data$total), .data$obj)
-
+  
   list(
     tabel = tabel,
     per_tahun = per_tahun,
@@ -307,12 +307,12 @@ pel_riwayat_kombinasi <- function(units_kategori, wilayah, kategori,
     ,
     drop = FALSE
   ]
-
+  
   if (!is.null(target_key) && length(target_key) == 1L &&
       !is.na(target_key) && nzchar(target_key)) {
     x <- x[x$key != target_key, , drop = FALSE]
   }
-
+  
   if (nrow(x) == 0L) {
     return(tibble::tibble(
       tahun = integer(), n_destinasi = integer(),
@@ -320,7 +320,7 @@ pel_riwayat_kombinasi <- function(units_kategori, wilayah, kategori,
       n_kosong = integer(), dest_keys = list()
     ))
   }
-
+  
   x |>
     dplyr::group_by(.data$tahun) |>
     dplyr::summarise(
@@ -343,13 +343,13 @@ pel_riwayat_kombinasi <- function(units_kategori, wilayah, kategori,
 pel_riwayat_destinasi <- function(units_destinasi, target_key,
                                   kategori = NULL) {
   x <- units_destinasi[units_destinasi$key == target_key, , drop = FALSE]
-
+  
   if (!is.null(kategori) && length(kategori) == 1L && nzchar(kategori)) {
     # Untuk destinasi berkategori lebih dari satu, riwayat per kategori
     # dihitung dari unit kategori di fungsi pemanggil.
     return(x)
   }
-
+  
   x[order(x$tahun), , drop = FALSE]
 }
 
@@ -360,10 +360,10 @@ pel_ringkas_riwayat <- function(history) {
     ,
     drop = FALSE
   ]
-
+  
   keys_semua <- if (nrow(history) > 0L) unique(unlist(history$dest_keys)) else character()
   jumlah_destinasi_semua <- length(keys_semua)
-
+  
   if (nrow(valid) == 0L) {
     return(list(
       n_destinasi = jumlah_destinasi_semua, total = NA_real_, rata = NA_real_,
@@ -371,12 +371,12 @@ pel_ringkas_riwayat <- function(history) {
       tren_pct = NA_real_, tren = "Belum tersedia"
     ))
   }
-
+  
   total <- sum(valid$total)
   n_destinasi_tahun <- sum(valid$n_destinasi)
   tahun <- sort(unique(valid$tahun))
   tren <- NA_real_
-
+  
   if (length(tahun) >= 2L) {
     awal <- valid[which.min(valid$tahun), , drop = FALSE]
     akhir <- valid[which.max(valid$tahun), , drop = FALSE]
@@ -384,7 +384,7 @@ pel_ringkas_riwayat <- function(history) {
       tren <- 100 * (akhir$total[1] - awal$total[1]) / awal$total[1]
     }
   }
-
+  
   list(
     n_destinasi = jumlah_destinasi_semua,
     total = total,
@@ -406,15 +406,15 @@ pel_sampel_pembanding <- function(units_kategori, wilayah, kategori,
     ,
     drop = FALSE
   ]
-
+  
   if (!is.null(exclude_key) && length(exclude_key) == 1L &&
       !is.na(exclude_key) && nzchar(exclude_key)) {
     x <- x[x$key != exclude_key, , drop = FALSE]
   }
-
+  
   lokal <- x[x$wilayah == wilayah, , drop = FALSE]
   n_lokal <- length(unique(lokal$key))
-
+  
   if (n_lokal >= 3L) {
     return(list(
       units = lokal,
@@ -422,7 +422,7 @@ pel_sampel_pembanding <- function(units_kategori, wilayah, kategori,
       fallback = FALSE
     ))
   }
-
+  
   list(
     units = x,
     cakupan = "Kategori yang sama pada seluruh wilayah",
@@ -438,7 +438,7 @@ pel_distribusi_pembanding <- function(units) {
       rata_per_destinasi = NA_real_
     ))
   }
-
+  
   peers <- units |>
     dplyr::group_by(.data$key, .data$destinasi, .data$wilayah) |>
     dplyr::summarise(
@@ -446,21 +446,21 @@ pel_distribusi_pembanding <- function(units) {
       tahun = dplyr::n(),
       .groups = "drop"
     )
-
+  
   vals <- peers$rata_tahunan[
     !is.na(peers$rata_tahunan) & is.finite(peers$rata_tahunan)
   ]
-
+  
   if (length(vals) == 0L) {
     return(list(
       n = 0L, q1 = NA_real_, median = NA_real_, q3 = NA_real_,
       rata_per_destinasi = NA_real_
     ))
   }
-
+  
   q <- stats::quantile(vals, probs = c(0.25, 0.5, 0.75),
                        na.rm = TRUE, names = FALSE, type = 7)
-
+  
   list(
     n = length(vals),
     q1 = unname(q[1]),
@@ -479,7 +479,7 @@ pel_profil_kunjungan <- function(data, units_kategori) {
       persen_wni = NA_real_, persen_wna = NA_real_
     ))
   }
-
+  
   d <- normalisasi_data_wilayah(data)
   if (is.null(d) || nrow(d) == 0L) {
     return(list(
@@ -488,12 +488,12 @@ pel_profil_kunjungan <- function(data, units_kategori) {
       persen_wni = NA_real_, persen_wna = NA_real_
     ))
   }
-
+  
   key_raw <- paste(
     d$tahun, d$destinasi, d$wilayah, d$kategori, sep = "|||"
   )
   d <- d[key_raw %in% units_kategori$key_year, , drop = FALSE]
-
+  
   if (nrow(d) == 0L) {
     return(list(
       ramai = "Tidak tersedia", sepi = "Tidak tersedia",
@@ -501,7 +501,7 @@ pel_profil_kunjungan <- function(data, units_kategori) {
       persen_wni = NA_real_, persen_wna = NA_real_
     ))
   }
-
+  
   bulanan <- d |>
     dplyr::group_by(
       .data$tahun, .data$destinasi, .data$wilayah,
@@ -516,21 +516,21 @@ pel_profil_kunjungan <- function(data, units_kategori) {
       rata_kunjungan = mean(.data$total),
       .groups = "drop"
     )
-
+  
   ramai <- "Tidak tersedia"
   sepi <- "Tidak tersedia"
-
+  
   if (nrow(bulanan) > 0L && all(is.finite(bulanan$rata_kunjungan))) {
     bulan_ram <- bulanan$bulan_num[bulanan$rata_kunjungan == max(bulanan$rata_kunjungan)]
     bulan_sep <- bulanan$bulan_num[bulanan$rata_kunjungan == min(bulanan$rata_kunjungan)]
     ramai <- paste(unname(MONTH_LABELS[MONTHS_ID[bulan_ram]]), collapse = ", ")
     sepi <- paste(unname(MONTH_LABELS[MONTHS_ID[bulan_sep]]), collapse = ", ")
   }
-
+  
   wni <- sum(d$jumlah[d$asal == "WNI"], na.rm = TRUE)
   wna <- sum(d$jumlah[d$asal == "WNA"], na.rm = TRUE)
   semua <- wni + wna
-
+  
   list(
     ramai = ramai,
     sepi = sepi,
@@ -544,10 +544,10 @@ pel_profil_kunjungan <- function(data, units_kategori) {
 
 pel_trend_pct <- function(df) {
   if (is.null(df) || nrow(df) < 2L) return(rep(NA_real_, nrow(df)))
-
+  
   df <- df[order(df$tahun), , drop = FALSE]
   out <- rep(NA_real_, nrow(df))
-
+  
   for (i in seq_len(nrow(df))) {
     if (i == 1L) next
     sebelumnya <- df$total[i - 1L]
@@ -556,7 +556,7 @@ pel_trend_pct <- function(df) {
       out[i] <- 100 * (sekarang - sebelumnya) / sebelumnya
     }
   }
-
+  
   out
 }
 
@@ -565,30 +565,30 @@ pel_grafik_garis <- function(df) {
   if (is.null(df) || nrow(df) == 0L) {
     return(grafik_kosong("Data tren belum tersedia"))
   }
-
+  
   warna <- c(
     "Kombinasi wilayah-kategori" = WARNA$primary,
     "Destinasi terkait" = WARNA$primary,
     "Wilayah" = WARNA$secondary,
     "Kategori" = WARNA$gold
   )
-
+  
   p <- plotly::plot_ly()
-
+  
   for (seri in unique(df$seri)) {
     x <- df[df$seri == seri, , drop = FALSE]
     x <- x[order(x$tahun), , drop = FALSE]
     perkembangan <- pel_trend_pct(x)
-
+    
     hover <- paste0(
       "Tahun ", x$tahun,
       "<br>", angka_id(x$total), " kunjungan",
       "<br>Perkembangan dari tahun lengkap sebelumnya: ",
       ifelse(is.na(perkembangan), "Belum tersedia", fmt_perubahan(perkembangan))
     )
-
+    
     w <- if (seri %in% names(warna)) unname(warna[seri]) else WARNA$brown
-
+    
     p <- plotly::add_trace(
       p,
       x = as.character(x$tahun),
@@ -602,7 +602,7 @@ pel_grafik_garis <- function(df) {
       hoverinfo = "text"
     )
   }
-
+  
   tata_grafik(p, xaxis = list(type = "category"))
 }
 
@@ -614,7 +614,7 @@ pel_persen_posisi <- function(nilai, pembanding) {
       pembanding[1] <= 0) {
     return(NA_real_)
   }
-
+  
   100 * (nilai[1] - pembanding[1]) / pembanding[1]
 }
 
@@ -625,52 +625,52 @@ pel_persen_posisi <- function(nilai, pembanding) {
 
 peluang_server <- function(id, data, selected_year = NULL) {
   shiny::moduleServer(id, function(input, output, session) {
-
+    
     ns <- session$ns
-
+    
     # Semua tahun diambil dari dataset, bukan dari filter tahun global.
     data_all <- shiny::reactive(normalisasi_data_wilayah(data()))
     units <- shiny::reactive(pel_unit_tahun(data_all()))
-
+    
     years_all <- shiny::reactive({
       d <- data_all()
       if (is.null(d) || nrow(d) == 0L) return(integer())
       sort(unique(as.integer(stats::na.omit(d$tahun))))
     })
-
+    
     period_text <- shiny::reactive({
       y <- years_all()
       if (length(y) == 0L) return("Belum ada dataset yang diunggah.")
-
+      
       if (length(y) > 1L && all(diff(y) == 1L)) {
         paste0("Berdasarkan seluruh data ", min(y), "\u2013", max(y))
       } else {
         paste0("Berdasarkan seluruh data tahun ", paste(y, collapse = ", "))
       }
     })
-
+    
     output$period_note <- shiny::renderUI({
       shiny::div(
         class = "kj-catatan",
         shiny::strong(period_text())
       )
     })
-
-
+    
+    
     # ----------------------------------------------------------
     # A. ANALISIS PELUANG SELURUH TAHUN
     # ----------------------------------------------------------
-
+    
     ringkasan_grup <- shiny::reactive({
       shiny::req(input$group)
       pel_ringkas_semua_tahun(data_all(), input$group)
     })
-
+    
     tabel_ind <- shiny::reactive({
       r <- ringkasan_grup()
       t <- r$tabel
       if (nrow(t) == 0L) return(t)
-
+      
       valid_total <- t$total[!is.na(t$total) & is.finite(t$total)]
       median_dest <- if (length(valid_total) > 0L) {
         stats::median(t$n_destinasi, na.rm = TRUE)
@@ -682,7 +682,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
       } else {
         NA_real_
       }
-
+      
       t$indikasi <- vapply(seq_len(nrow(t)), function(i) {
         z <- c(
           if (!is.na(t$tren_pct[i]) && t$tren_pct[i] > 0) "Tren akumulasi meningkat",
@@ -694,16 +694,16 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
         if (length(z) == 0L) "Belum ada indikasi khusus" else paste(z, collapse = "; ")
       }, character(1))
-
+      
       t
     })
-
+    
     output$overview <- shiny::renderUI({
       t <- tabel_ind()
       valid <- t[!is.na(t$total), , drop = FALSE]
       total_all <- if (nrow(valid) > 0L) sum(valid$total) else NA_real_
       n_trend <- sum(!is.na(t$tren_pct))
-
+      
       shiny::div(
         class = "kj-kartu-baris tiga",
         kartu_angka(
@@ -723,22 +723,22 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     output$grafik <- plotly::renderPlotly({
       t <- tabel_ind()
       if (nrow(t) == 0L) {
         return(grafik_kosong("Data untuk analisis peluang belum tersedia"))
       }
-
+      
       if (input$group == "destinasi") {
         valid <- t[!is.na(t$total), , drop = FALSE]
         if (nrow(valid) == 0L) {
           return(grafik_kosong("Belum ada destinasi dengan tahun lengkap"))
         }
-
+        
         top <- utils::head(valid[order(-valid$total), , drop = FALSE], 10)
-
+        
         return(
           grafik_batang(
             label = factor(top$obj, levels = rev(top$obj)),
@@ -757,7 +757,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           )
         )
       }
-
+      
       valid <- t[
         !is.na(t$total) &
           !is.na(t$n_destinasi) &
@@ -765,11 +765,11 @@ peluang_server <- function(id, data, selected_year = NULL) {
         ,
         drop = FALSE
       ]
-
+      
       if (nrow(valid) == 0L) {
         return(grafik_kosong("Belum ada kelompok dengan tahun lengkap"))
       }
-
+      
       valid$hover_label <- paste0(
         valid$obj,
         "<br>Destinasi unik: ", valid$n_destinasi,
@@ -780,7 +780,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
         "<br>Tren antar tahun: ",
         ifelse(is.na(valid$tren_pct), "Belum tersedia", fmt_perubahan(valid$tren_pct))
       )
-
+      
       # Gunakan vektor langsung agar mapping tidak bergantung pada
       # evaluasi formula Plotly saat trace tambahan dibuat.
       p <- plotly::plot_ly(
@@ -797,7 +797,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           line = list(color = WARNA$card, width = 1)
         )
       )
-
+      
       # Garis regresi ditampilkan bila jumlah objek dan variasi X memadai.
       if (nrow(valid) >= 3L && length(unique(valid$n_destinasi)) >= 2L) {
         model <- stats::lm(total ~ n_destinasi, data = valid)
@@ -812,7 +812,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
             model, newdata = data.frame(n_destinasi = x_pred)
           ))
         )
-
+        
         # inherit = FALSE mencegah trace regresi mewarisi mapping
         # text = ~obj dari scatterplot (obj tidak ada di data prediksi).
         p <- plotly::add_trace(
@@ -827,7 +827,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           inherit = FALSE
         )
       }
-
+      
       tata_grafik(
         p,
         xaxis = list(
@@ -848,11 +848,11 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     output$opportunities <- DT::renderDT({
       t <- tabel_ind()
-
+      
       if (nrow(t) == 0L) {
         return(
           tabel_interaktif(
@@ -861,7 +861,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           )
         )
       }
-
+      
       # Gabungkan periode dan status kelengkapan menjadi satu kolom.
       cakupan_data <- vapply(seq_len(nrow(t)), function(i) {
         dipakai <- if (t$tahun_dipakai[i] > 0L) {
@@ -869,16 +869,16 @@ peluang_server <- function(id, data, selected_year = NULL) {
         } else {
           "Belum ada tahun lengkap"
         }
-
+        
         dikecualikan <- if (t$tahun_tidak_lengkap[i] > 0L) {
           paste0(t$tahun_tidak_lengkap[i], " tahun tidak lengkap")
         } else {
           "Tidak ada tahun yang dikecualikan"
         }
-
+        
         paste(dipakai, dikecualikan, sep = "\n")
       }, character(1))
-
+      
       df <- data.frame(
         `Objek analisis` = t$obj,
         `Destinasi unik` = t$n_destinasi,
@@ -890,7 +890,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
         Indikasi = t$indikasi,
         check.names = FALSE
       )
-
+      
       tabel_pilih(
         df,
         int = c(
@@ -915,12 +915,12 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     output$group_detail <- shiny::renderUI({
       t <- tabel_ind()
       i <- input$opportunities_rows_selected
-
+      
       if (nrow(t) == 0L || length(i) != 1L || i > nrow(t)) {
         return(
           shiny::p(
@@ -959,14 +959,14 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     output$catatan_peluang <- shiny::renderText({
       t <- tabel_ind()
       if (nrow(t) == 0L) {
         return("Belum ada data yang dapat dianalisis.")
       }
-
+      
       paste(
         "Tahun dengan kombinasi bulan dan asal wisatawan yang tidak lengkap dikecualikan per objek.",
         "Rata-rata dihitung dari total kunjungan dibagi jumlah observasi destinasi-tahun yang lengkap.",
@@ -975,28 +975,28 @@ peluang_server <- function(id, data, selected_year = NULL) {
         "Kontribusi dihitung terhadap akumulasi objek yang memiliki tahun lengkap; perhatikan perbedaan cakupan tahun."
       )
     })
-
-
+    
+    
     # ----------------------------------------------------------
     # B. ANALISIS POTENSI USULAN
     # ----------------------------------------------------------
-
+    
     destination_choices <- shiny::reactive({
       a <- dest_annual(data_all())
       if (nrow(a) == 0L) return(stats::setNames(character(), character()))
-
+      
       a <- a[order(a$tahun, decreasing = TRUE), , drop = FALSE]
       a <- a[!duplicated(a$key), , drop = FALSE]
       stats::setNames(a$key, dest_label(a))
     })
-
-
+    
+    
     output$proposal_fields <- shiny::renderUI({
       d <- data_all()
       if (is.null(d) || nrow(d) == 0L) {
         return(shiny::p(class = "kj-catatan", "Unggah dataset terlebih dahulu."))
       }
-
+      
       if (identical(input$proposal_type, "lama")) {
         choices <- destination_choices()
         if (length(choices) == 0L) {
@@ -1005,7 +1005,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
             "Belum ada destinasi yang dapat dipilih dari dataset."
           ))
         }
-
+        
         shiny::tagList(
           shiny::selectInput(
             ns("proposal_target"),
@@ -1020,14 +1020,14 @@ peluang_server <- function(id, data, selected_year = NULL) {
         wilayah <- wilayah[trimws(wilayah) != "" & tolower(wilayah) != "tidak tercatat"]
         kategori <- sort(unique(stats::na.omit(as.character(d$kategori))))
         kategori <- kategori[nzchar(trimws(kategori))]
-
+        
         if (length(wilayah) == 0L || length(kategori) == 0L) {
           return(shiny::p(
             class = "kj-catatan",
             "Pilihan wilayah atau kategori belum tersedia pada dataset."
           ))
         }
-
+        
         shiny::fluidRow(
           shiny::column(
             6,
@@ -1050,15 +1050,15 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       }
     })
-
-
+    
+    
     output$proposal_target_info <- shiny::renderUI({
       shiny::req(input$proposal_target)
-
+      
       a <- dest_annual(data_all())
       x <- a[a$key == input$proposal_target, , drop = FALSE]
       shiny::req(nrow(x) > 0L)
-
+      
       x <- x[order(x$tahun, decreasing = TRUE), , drop = FALSE]
       kategori <- strsplit(x$kategori[1], " / ", fixed = TRUE)[[1]]
       kategori <- kategori[!is.na(kategori) & nzchar(kategori)]
@@ -1068,7 +1068,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           "Kategori destinasi tidak tersedia pada data yang dipilih."
         ))
       }
-
+      
       shiny::tagList(
         shiny::p(
           class = "kj-sub",
@@ -1083,40 +1083,40 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     hasil_usulan <- shiny::reactiveVal(NULL)
-
+    
     shiny::observeEvent(input$analyze_proposal, {
       hasil_usulan(NULL)
-
+      
       d <- data_all()
       shiny::req(!is.null(d), nrow(d) > 0L)
-
+      
       nama <- trimws(input$proposal_name)
       deskripsi <- trimws(input$proposal_description)
       jenis <- input$proposal_type
-
+      
       if (length(nama) != 1L || !nzchar(nama)) {
         shiny::showNotification("Isi judul usulan terlebih dahulu.", type = "error")
         return()
       }
-
+      
       if (length(deskripsi) != 1L || !nzchar(deskripsi)) {
         shiny::showNotification("Isi deskripsi usulan terlebih dahulu.", type = "error")
         return()
       }
-
+      
       if (identical(jenis, "lama")) {
         target <- input$proposal_target
         a <- dest_annual(d)
         x <- a[a$key == target, , drop = FALSE]
-
+        
         if (nrow(x) == 0L) {
           shiny::showNotification("Pilih destinasi terkait.", type = "error")
           return()
         }
-
+        
         x <- x[order(x$tahun, decreasing = TRUE), , drop = FALSE]
         area <- x$wilayah[1]
         kategori <- input$proposal_category_old
@@ -1126,16 +1126,16 @@ peluang_server <- function(id, data, selected_year = NULL) {
         kategori <- input$proposal_category
         target_key <- NULL
       }
-
+      
       if (length(area) != 1L || is.na(area) || !nzchar(area) ||
           length(kategori) != 1L || is.na(kategori) || !nzchar(kategori)) {
         shiny::showNotification("Pilih wilayah dan kategori wisata.", type = "error")
         return()
       }
-
+      
       unit <- pel_unit_tahun(d)
       cat_units <- unit$kategori
-
+      
       if (identical(jenis, "baru")) {
         current_history <- pel_riwayat_kombinasi(
           cat_units, area, kategori
@@ -1150,7 +1150,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           ,
           drop = FALSE
         ]
-
+        
         current_history <- target_units |>
           dplyr::group_by(.data$tahun) |>
           dplyr::summarise(
@@ -1164,9 +1164,9 @@ peluang_server <- function(id, data, selected_year = NULL) {
           ) |>
           dplyr::arrange(.data$tahun)
       }
-
+      
       current <- pel_ringkas_riwayat(current_history)
-
+      
       exclude_benchmark <- if (identical(jenis, "lama")) target_key else NULL
       summary_area <- pel_ringkas_semua_tahun(
         d, "wilayah", exclude_key = exclude_benchmark
@@ -1174,20 +1174,20 @@ peluang_server <- function(id, data, selected_year = NULL) {
       summary_category <- pel_ringkas_semua_tahun(
         d, "kategori", exclude_key = exclude_benchmark
       )$tabel
-
+      
       area_row <- summary_area[summary_area$obj == area, , drop = FALSE]
       category_row <- summary_category[
         summary_category$obj == kategori,
         ,
         drop = FALSE
       ]
-
+      
       rata_area <- if (nrow(area_row) == 1L) area_row$rata_per_destinasi_tahun[1] else NA_real_
       rata_category <- if (nrow(category_row) == 1L) category_row$rata_per_destinasi_tahun[1] else NA_real_
-
+      
       posisi_area <- pel_persen_posisi(current$rata, rata_area)
       posisi_category <- pel_persen_posisi(current$rata, rata_category)
-
+      
       peers <- pel_sampel_pembanding(
         cat_units,
         area,
@@ -1195,7 +1195,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
         exclude_key = if (identical(jenis, "lama")) target_key else NULL
       )
       distribusi <- pel_distribusi_pembanding(peers$units)
-
+      
       profil_units <- if (identical(jenis, "lama")) {
         cat_units[
           cat_units$key == target_key &
@@ -1207,9 +1207,9 @@ peluang_server <- function(id, data, selected_year = NULL) {
       } else {
         peers$units
       }
-
+      
       profil <- pel_profil_kunjungan(d, profil_units)
-
+      
       hasil_usulan(list(
         jenis = jenis,
         nama = nama,
@@ -1228,11 +1228,11 @@ peluang_server <- function(id, data, selected_year = NULL) {
         profil = profil
       ))
     }, ignoreInit = TRUE)
-
-
+    
+    
     output$proposal_result <- shiny::renderUI({
       r <- hasil_usulan()
-
+      
       if (is.null(r)) {
         return(
           shiny::div(
@@ -1245,11 +1245,11 @@ peluang_server <- function(id, data, selected_year = NULL) {
           )
         )
       }
-
+      
       c <- r$current
       p <- r$profil
       q <- r$distribusi
-
+      
       # Format ringkas untuk menunjukkan posisi terhadap pembanding.
       posisi_text <- function(x) {
         if (length(x) == 0L || is.na(x) || !is.finite(x)) {
@@ -1262,19 +1262,19 @@ peluang_server <- function(id, data, selected_year = NULL) {
           "Sama dengan rata-rata"
         }
       }
-
+      
       tahun_text <- if (c$tahun_dipakai == 0L) {
         "Belum ada tahun lengkap"
       } else {
         paste0(c$tahun_dipakai, " tahun (", c$daftar_tahun, ")")
       }
-
+      
       tren_text <- if (length(c$tren_pct) == 0L || is.na(c$tren_pct)) {
         "Belum tersedia"
       } else {
         paste0(c$tren, " · ", fmt_perubahan(c$tren_pct))
       }
-
+      
       tren_class <- if (length(c$tren_pct) == 0L || is.na(c$tren_pct)) {
         "netral"
       } else if (c$tren_pct > 0) {
@@ -1284,25 +1284,25 @@ peluang_server <- function(id, data, selected_year = NULL) {
       } else {
         "netral"
       }
-
+      
       jenis_text <- if (identical(r$jenis, "baru")) {
         "USULAN DESTINASI BARU"
       } else {
         "PENGEMBANGAN DESTINASI LAMA"
       }
-
+      
       rentang_title <- if (identical(r$jenis, "baru")) {
         "Rentang acuan destinasi sejenis"
       } else {
         "Sebaran destinasi pembanding"
       }
-
+      
       rentang_note <- if (identical(r$jenis, "baru")) {
         "Q1–median–Q3 merangkum rata-rata tahunan destinasi sejenis yang sudah tercatat. Ini acuan historis, bukan prediksi kunjungan destinasi baru."
       } else {
         "Pembanding berasal dari destinasi lain dalam kategori yang sama. Destinasi yang sedang dianalisis tidak dimasukkan ke sampel."
       }
-
+      
       sampel_note <- paste0(
         "Sampel: ", fmt_number(q$n), " destinasi. ",
         if (!is.null(r$peers$cakupan)) r$peers$cakupan else "Cakupan pembanding tidak tersedia.",
@@ -1312,7 +1312,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           ""
         }
       )
-
+      
       komposisi_tersedia <- isTRUE(is.finite(p$persen_wni)) &&
         isTRUE(is.finite(p$persen_wna))
       wni_width <- if (komposisi_tersedia) {
@@ -1325,7 +1325,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
       } else {
         0
       }
-
+      
       komposisi_ui <- if (komposisi_tersedia) {
         shiny::tagList(
           shiny::div(
@@ -1359,7 +1359,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           "Komposisi WNI/WNA belum tersedia dari data lengkap yang digunakan."
         )
       }
-
+      
       shiny::tagList(
         shiny::tags$style(shiny::HTML("
           .potensi-result {
@@ -1645,10 +1645,10 @@ peluang_server <- function(id, data, selected_year = NULL) {
             .potensi-range-value { font-size: 14px; }
           }
         ")),
-
+        
         shiny::div(
           class = "potensi-result",
-
+          
           # Identitas usulan dan konteks data.
           shiny::div(
             class = "potensi-result-head",
@@ -1668,7 +1668,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
               shiny::tags$strong(tahun_text)
             )
           ),
-
+          
           # Tiga angka inti dalam satu strip, bukan tiga kartu terpisah.
           shiny::div(
             class = "potensi-section",
@@ -1703,7 +1703,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
               )
             )
           ),
-
+          
           # Benchmark ditampilkan sebagai tabel ringkas agar mudah dibandingkan.
           shiny::div(
             class = "potensi-two-col",
@@ -1737,7 +1737,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
                 )
               )
             ),
-
+            
             # Rentang kuartil hanya satu strip tiga nilai.
             shiny::div(
               class = "potensi-section",
@@ -1764,7 +1764,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
               shiny::p(class = "potensi-range-note", sampel_note)
             )
           ),
-
+          
           # Pola musim dan komposisi diringkas dalam satu panel.
           shiny::div(
             class = "potensi-section",
@@ -1792,7 +1792,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
               )
             )
           ),
-
+          
           shiny::p(
             class = "potensi-disclaimer",
             paste(
@@ -1803,19 +1803,19 @@ peluang_server <- function(id, data, selected_year = NULL) {
         )
       )
     })
-
-
+    
+    
     output$proposal_trend <- plotly::renderPlotly({
       r <- hasil_usulan()
       if (is.null(r)) {
         return(grafik_kosong("Isi usulan dan pilih Analisis Potensi untuk melihat tren"))
       }
-
+      
       d <- data_all()
       units <- pel_unit_tahun(d)
       group_area <- pel_group_years(units, "wilayah")
       group_category <- pel_group_years(units, "kategori")
-
+      
       area_hist <- group_area[
         group_area$obj == r$wilayah &
           group_area$lengkap & !is.na(group_area$total),
@@ -1828,20 +1828,20 @@ peluang_server <- function(id, data, selected_year = NULL) {
         ,
         drop = FALSE
       ]
-
+      
       current_hist <- r$history
       current_hist <- current_hist[
         current_hist$lengkap & !is.na(current_hist$total),
         ,
         drop = FALSE
       ]
-
+      
       nama_current <- if (r$jenis == "baru") {
         "Kombinasi wilayah-kategori"
       } else {
         "Destinasi terkait"
       }
-
+      
       df <- dplyr::bind_rows(
         if (nrow(current_hist) > 0L) {
           tibble::tibble(
@@ -1865,11 +1865,11 @@ peluang_server <- function(id, data, selected_year = NULL) {
           )
         }
       )
-
+      
       if (nrow(df) == 0L || length(unique(df$tahun)) < 2L) {
         return(grafik_kosong("Tren belum tersedia karena belum ada minimal dua tahun lengkap"))
       }
-
+      
       pel_grafik_garis(df)
     })
   })
