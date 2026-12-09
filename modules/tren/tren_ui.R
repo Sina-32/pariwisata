@@ -1,3 +1,4 @@
+
 tren_ui <- function(id) {
   ns <- shiny::NS(id)
   
@@ -19,6 +20,29 @@ tren_ui <- function(id) {
       # Kartu statistik
       shiny::uiOutput(ns("kartu")),
       
+      # Perkembangan kunjungan bulanan
+      shiny::div(
+        class = "kj-panel",
+        
+        shiny::h4("Perkembangan Kunjungan Bulanan"),
+        
+        shiny::p(
+          class = "kj-sub",
+          "Perubahan jumlah kunjungan wisatawan pada tahun terpilih."
+        ),
+        
+        plotly::plotlyOutput(
+          ns("grafik_bulanan"),
+          height = "340px"
+        ),
+        
+        # Keterangan statistik bulanan
+        shiny::div(
+          class = "kj-catatan-grafik",
+          shiny::textOutput(ns("statistik_bulanan"))
+        )
+      ),
+      
       # Pola keramaian kunjungan
       shiny::div(
         class = "kj-panel",
@@ -39,28 +63,6 @@ tren_ui <- function(id) {
             "Hasil menggambarkan kondisi historis,",
             "bukan prediksi keramaian aktual."
           )
-        )
-      ),
-      
-      # Perkembangan kunjungan bulanan
-      shiny::div(
-        class = "kj-panel",
-        
-        shiny::h4("Perkembangan Kunjungan Bulanan"),
-        
-        shiny::p(
-          class = "kj-sub",
-          "Perubahan jumlah kunjungan wisatawan pada tahun terpilih."
-        ),
-        
-        plotly::plotlyOutput(
-          ns("grafik_bulanan"),
-          height = "340px"
-        ),
-        
-        shiny::div(
-          class = "kj-catatan-grafik",
-          shiny::textOutput(ns("statistik_bulanan"))
         )
       ),
       
