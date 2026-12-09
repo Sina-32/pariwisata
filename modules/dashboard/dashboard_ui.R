@@ -195,13 +195,13 @@ dashboard_hero_ui <- function() {
       shiny::div(
         class = "dash-hero-teks",
         shiny::div(class = "dash-hero-eyebrow", "Pariwisata Analytics"),
-        shiny::h2(class = "dash-hero-judul", "Jelajahi Keindahan Indonesia"),
+        shiny::h2(class = "dash-hero-judul", "Analisis Destinasi Wisata"),
         shiny::p(
           class = "dash-hero-deskripsi",
           paste(
-            "Temukan destinasi wisata terbaik, pengalaman budaya yang",
-            "autentik, dan petualangan tak terlupakan di berbagai penjuru",
-            "nusantara."
+            "Unggah dataset kunjungan wisatawan (Excel atau CSV)",
+            "untuk melihat ringkasan, tren, dan perbandingan destinasi di semua menu.",
+            "Data akan tampil setelah dataset dimuat."
           )
         )
       ),
