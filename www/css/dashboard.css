@@ -675,7 +675,8 @@
 
 /* ---------- Skala jarak ---------- */
 
-.dash-kpi          { padding: var(--space-4) var(--space-5); gap: var(--space-4); }
+.dash-kpi          { padding: 16px 16px 16px 18px; gap: 4px; }
+.dash-kpi-head   { margin-bottom: 8px; }  /* jarak judul-angka disamakan dengan angka-keterangan */
 .dash-panel        { padding: var(--space-5); }
 .dash-upload-card  { padding: var(--space-5); margin-bottom: var(--space-5); }
 .dash-section      { margin: var(--space-6) 0 var(--space-3); }
@@ -760,6 +761,23 @@
 .dash-panel-tabel table.dataTable thead th.dt-ordering-asc span.dt-column-order::before,
 .dash-panel-tabel table.dataTable thead th.dt-ordering-desc span.dt-column-order::after {
   opacity: 1;
+}
+
+/* Ikon panah sort disembunyikan (klik header tetap bisa mengurutkan) */
+html body .dash-panel-tabel table.dataTable thead th span.dt-column-order,
+html body .dash-panel-tabel table.dataTable thead th span.dt-column-order::before,
+html body .dash-panel-tabel table.dataTable thead th span.dt-column-order::after,
+html body .dash-panel-tabel table.dataTable thead th.sorting::before,
+html body .dash-panel-tabel table.dataTable thead th.sorting::after,
+html body .dash-panel-tabel table.dataTable thead th.sorting_asc::before,
+html body .dash-panel-tabel table.dataTable thead th.sorting_asc::after,
+html body .dash-panel-tabel table.dataTable thead th.sorting_desc::before,
+html body .dash-panel-tabel table.dataTable thead th.sorting_desc::after,
+html body .dash-rekap table.dataTable thead th span.dt-column-order,
+html body .dash-rekap table.dataTable thead th span.dt-column-order::before,
+html body .dash-rekap table.dataTable thead th span.dt-column-order::after {
+  display: none !important;
+  content: none !important;
 }
 
 /* Header kolom angka: ikon sort pindah ke kiri */
@@ -1211,7 +1229,6 @@ html body .dash-file-head .dash-unduh:hover {
 
 
 /* ============================================================
-<<<<<<< HEAD
    19. BAR FILTER DASHBOARD (Kategori Wisata, Tahun, Bulan)
    ============================================================ */
 
@@ -1399,7 +1416,9 @@ html body .dash-rekap .dash-rekap-unduh:hover {
   background: var(--dash-tint);
   color: var(--sti-brown);
 }
-=======
+
+
+/* ============================================================
    19. HERO BANNER DASHBOARD
    (blok baru; tidak mengubah blok lain)
    ============================================================ */
@@ -1497,4 +1516,177 @@ html body .dash-rekap .dash-rekap-unduh:hover {
     clip-path: none;
   }
 }
->>>>>>> fitur-bagian-3
+
+/* ============================================================
+   19b. FILTER DASHBOARD DIPISAH: dataset (Tahun + Wilayah)
+        dan tabel (Kategori Wisata + Bulan) - masing-masing 2 kolom
+   ============================================================ */
+
+.dash-filter-bar.dash-filter-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 700px) {
+  .dash-filter-bar.dash-filter-2 { grid-template-columns: 1fr; }
+}
+
+/* Filter dataset: menyatu di dalam kartu unggah (tanpa kotak sendiri) */
+.dash-upload-card .dash-filter-bar.dash-filter-dataset {
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--sti-border-card);
+  border-radius: 0;
+}
+
+.dash-filter-judul {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--sti-title);
+}
+
+/* Bar kosong (sebelum JS memindahkan filter) tidak menampilkan kotak */
+.dash-filter-bar:empty { display: none; }
+
+/* ============================================================
+   22. TOOLBAR TABEL REKAP (1 baris):
+       [Kategori] [Bulan] [Cari destinasi ........] [Unduh CSV]
+   ============================================================ */
+
+.dash-rekap-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--space-4);
+}
+
+.dash-rekap-filter {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.dash-rekap-filter:empty { display: none; }
+
+.dash-rekap-filter .dash-filter { width: 200px; }
+
+/* Label Kategori/Bulan disembunyikan secara visual (tetap terbaca screen reader) */
+.dash-rekap-filter label.control-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Kotak cari: mengisi sisa lebar baris */
+.dash-rekap-cari {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.dash-rekap-cari > svg,
+.dash-rekap-cari > i {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sti-muted);
+  pointer-events: none;
+}
+
+.dash-rekap-cari .shiny-input-container {
+  width: 100%;
+  margin: 0;
+}
+
+.dash-rekap-cari input[type='text'] {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px 0 40px;
+  border: 1px solid var(--sti-line);
+  border-radius: 10px;
+  background: var(--sti-card);
+  font-size: 14px;
+  color: var(--sti-title);
+}
+
+.dash-rekap-cari input[type='text']:focus {
+  outline: none;
+  border-color: var(--sti-secondary);
+  box-shadow: 0 0 0 3px rgba(169, 130, 98, 0.18);
+}
+
+/* Tombol Unduh CSV: sejajar (tinggi 40px), tidak turun baris */
+html body .dash-rekap .dash-rekap-toolbar .dash-rekap-unduh {
+  flex: 0 0 auto;
+  height: 40px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+
+/* Layar sempit: baru boleh turun baris */
+@media (max-width: 900px) {
+  .dash-rekap-toolbar { flex-wrap: wrap; }
+  .dash-rekap-filter { flex: 1 1 100%; }
+  .dash-rekap-filter .dash-filter { flex: 1 1 0; width: auto; }
+  .dash-rekap-cari { flex: 1 1 100%; }
+}
+
+
+/* ============================================================
+   23. FILTER DATASET GABUNGAN (Wilayah + Tahun) di kepala halaman Dashboard
+       Satu dropdown tanpa label dan tanpa ikon; sebelum ada data tampil "Filter Dataset".
+   ============================================================ */
+
+.page-header .page-header-filter {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.page-header .page-header-filter:empty { display: none; }
+
+.page-header .page-header-filter .dash-filter { width: 260px; max-width: 100%; }
+
+#f-dataset label.control-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 700px) {
+  .page-header .page-header-filter,
+  .page-header .page-header-filter .dash-filter { width: 100%; }
+}
+
+/* Halaman selain Dashboard: filter dataset di pojok kanan atas judul halaman */
+.kj-halaman > #f-dataset {
+  float: right;
+  width: 260px;
+  max-width: 100%;
+  margin: 8px 0 12px 16px;
+}
+
+@media (max-width: 700px) {
+  .kj-halaman > #f-dataset {
+    float: none;
+    width: 100%;
+    margin: 8px 0 12px;
+  }
+}

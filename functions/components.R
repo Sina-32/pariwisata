@@ -69,8 +69,9 @@ tabel_interaktif <- function(df, options = list()) {
         list(
           searching = FALSE,
           ordering = FALSE,
-          dom = "tip",
-          autoWidth = TRUE
+          dom = 't<"kj-tabel-foot"ip>',
+          scrollX = FALSE,
+          autoWidth = FALSE
         ),
         options
       )
