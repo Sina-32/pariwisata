@@ -1520,15 +1520,22 @@ html body .dash-rekap .dash-rekap-unduh:hover {
 /* ============================================================
    BANNER DASHBOARD
    ============================================================ */
+.dashboard-header-wrap {
+  position: relative;
+  width: 100%;
+}
 
 .dash-banner {
   position: relative;
   display: flex;
   align-items: center;
 
+  width: 100%;
   min-height: 180px;
   margin-bottom: 16px;
   padding: 28px 32px;
+  padding-right: 324px;
+  box-sizing: border-box;
 
   overflow: hidden;
   border-radius: var(--sti-radius, 16px);
@@ -1540,7 +1547,6 @@ html body .dash-rekap .dash-rekap-unduh:hover {
     #AD896A 100%
   );
 }
-
 
 /* Ornamen geometris */
 
@@ -1574,7 +1580,7 @@ html body .dash-rekap .dash-rekap-unduh:hover {
 .dash-banner-content {
   position: relative;
   z-index: 1;
-  max-width: 75%;
+  max-width: 100%;
 }
 
 
@@ -1817,5 +1823,46 @@ html body .dash-rekap .dash-rekap-toolbar .dash-rekap-unduh {
     float: none;
     width: 100%;
     margin: 8px 0 12px;
+  }
+}
+
+/* ============================================================
+   FILTER DATASET DI DALAM BANNER DASHBOARD
+   ============================================================ */
+
+.dashboard-header-wrap .dashboard-header-filter {
+  position: absolute;
+  top: 50%;
+  right: 32px;
+  transform: translateY(-50%);
+  z-index: 2;
+
+  width: 260px;
+  max-width: calc(100% - 40px);
+  margin: 0;
+}
+
+.dashboard-header-filter:empty {
+  display: none;
+}
+
+.dashboard-header-filter .dash-filter {
+  width: 100%;
+}
+
+/* Responsivitas banner dan filter */
+
+@media (max-width: 1100px) {
+
+  .dashboard-header-wrap .dash-banner {
+    padding: 24px 20px 90px;
+  }
+
+  .dashboard-header-wrap .dashboard-header-filter {
+    top: auto;
+    bottom: 24px;
+    left: 20px;
+    right: auto;
+    transform: none;
   }
 }

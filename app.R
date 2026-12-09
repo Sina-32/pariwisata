@@ -436,7 +436,7 @@ ui <- shiny::fluidPage(
           
           
           # --------------------------------------------------
-          # KEPALA HALAMAN: judul Dashboard (halaman lain tanpa judul)
+          # KEPALA HALAMAN: Banner dan Filter Dataset
           # --------------------------------------------------
           
           shiny::conditionalPanel(
@@ -448,22 +448,17 @@ ui <- shiny::fluidPage(
             
             shiny::div(
               
-              class = "page-header",
+              class = "dashboard-header-wrap",
               
-              shiny::div(
-                class = "page-header-teks",
-                  dashboard_banner_ui()
-                ),
+              dashboard_banner_ui(),
               
-              # Filter dataset (Wilayah + Tahun) dipindahkan ke sini oleh JS
-              # (pindahFilter) saat Dashboard aktif: pojok kanan atas kepala halaman.
+              # Filter dataset (Wilayah + Tahun)
               shiny::div(
                 id = "slot-filter-header",
-                class = "page-header-filter"
+                class = "page-header-filter dashboard-header-filter"
               )
             )
           ),
-          
           
           # --------------------------------------------------
           # DASHBOARD BAGIAN ATAS: Hero + Unggah file
