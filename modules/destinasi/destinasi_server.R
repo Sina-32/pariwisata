@@ -52,11 +52,7 @@ dest_label <- function(d) paste(d$destinasi, "\u2014", d$wilayah)
 
 # Persentase perubahan; hanya dihitung jika tahun sebelumnya > 0.
 dest_growth <- function(current, previous) {
-  ifelse(
-    !is.na(current) & !is.na(previous) & previous > 0,
-    100 * (current - previous) / previous,
-    NA_real_
-  )
+  hitung_persen_perubahan(current, previous)
 }
 
 # Perubahan hanya dihitung jika sel data yang tercatat pada dua
@@ -411,8 +407,9 @@ destinasi_server <- function(id, data, selected_year) {
       d$rank <- NA_integer_
       idx_lengkap <- which(d$lengkap & !is.na(d$total))
       if (length(idx_lengkap) > 0L) {
-        d$rank[idx_lengkap] <- dplyr::min_rank(dplyr::desc(d$total[idx_lengkap]))
-      }
+        d$rank[idx_lengkap] <- hitung_peringkat(
+          d$total[idx_lengkap]
+        )      }
       d$label <- dest_label(d)
       d[order(is.na(d$rank), d$rank, d$destinasi, d$wilayah), , drop = FALSE]
     })
@@ -527,10 +524,12 @@ destinasi_server <- function(id, data, selected_year) {
         return(grafik_kosong("Data destinasi belum tersedia"))
       }
       
-      semua <- sum(d$total)
+      d$persen <- hitung_persentase(
+        d$total,
+        na.rm = FALSE
+      )
       top <- utils::head(d[order(-d$total), , drop = FALSE], 10)
-      
-      kontribusi <- if (semua > 0) 100 * top$total / semua else rep(NA_real_, nrow(top))
+      kontribusi <- top$persen
       
       grafik_batang(
         label = factor(top$label, levels = rev(top$label)),
@@ -719,11 +718,21 @@ destinasi_server <- function(id, data, selected_year) {
         return(grafik_kosong("Data WNI dan WNA belum tersedia"))
       }
       
-      grafik_batang_asal(data.frame(
+      df <- data.frame(
         bulan_num = rep(1:12, 2),
         asal = rep(c("WNI", "WNA"), each = 12),
         total = c(m$wni, m$wna)
-      ))
+      ) |>
+        dplyr::group_by(.data$bulan_num) |>
+        dplyr::mutate(
+          persen = hitung_persentase(
+            .data$total,
+            na.rm = FALSE
+          )
+        ) |>
+        dplyr::ungroup()
+      
+      grafik_batang_asal(df)
     })
     
     output$origin_summary <- shiny::renderText({
@@ -737,9 +746,16 @@ destinasi_server <- function(id, data, selected_year) {
         return("Komposisi WNI dan WNA tidak dapat diringkas karena ada bulan yang belum lengkap.")
       }
       
+      persen <- hitung_persentase(
+        c(wni, wna),
+        na.rm = FALSE
+      )
+      
       paste0(
-        "WNI ", fmt_number(wni), " (", fmt_percent(100 * wni / semua, 2), ")",
-        " \u00b7 WNA ", fmt_number(wna), " (", fmt_percent(100 * wna / semua, 2), ")"
+        "WNI ", fmt_number(wni), " (",
+        fmt_percent(persen[1], 2), ")",
+        " \u00b7 WNA ", fmt_number(wna), " (",
+        fmt_percent(persen[2], 2), ")"
       )
     })
     

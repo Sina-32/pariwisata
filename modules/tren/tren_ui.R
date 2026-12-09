@@ -3,7 +3,6 @@ tren_ui <- function(id) {
   ns <- shiny::NS(id)
   
   shiny::tagList(
-
     shiny::div(
       class = "kj-halaman kj-tren",
       
@@ -42,10 +41,9 @@ tren_ui <- function(id) {
           class = "kj-catatan-grafik",
           shiny::textOutput(ns("statistik_bulanan"))
         )
-        
       ),
       
-      # Periode ramai dan sepi
+      # Pola keramaian kunjungan
       shiny::div(
         class = "kj-panel",
         
@@ -87,7 +85,10 @@ tren_ui <- function(id) {
           height = "300px"
         ),
         
-        shiny::uiOutput(ns("perubahan"))
+        shiny::div(
+          class = "kj-catatan-grafik",
+          "Persentase perubahan dihitung terhadap tahun sebelumnya apabila data memenuhi ketentuan kesebandingan."
+        )
       ),
       
       # Catatan kualitas data

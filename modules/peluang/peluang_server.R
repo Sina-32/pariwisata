@@ -15,10 +15,24 @@ pel_unit_tahun <- function(data) {
   d <- normalisasi_data_wilayah(data)
 
   kosong_kategori <- tibble::tibble(
-    tahun = integer(), destinasi = character(), wilayah = character(),
-    kategori = character(), key = character(), key_year = character(),
-    n_baris = integer(), n_kosong = integer(), lengkap = logical(),
-    total = double(), wni = double(), wna = double()
+    tahun = integer(),
+    destinasi = character(),
+    wilayah = character(),
+    kategori = character(),
+    n_baris = integer(),
+    n_kombinasi = integer(),
+    n_kosong = integer(),
+    kombinasi_valid = logical(),
+    total_raw = double(),
+    wni_raw = double(),
+    wna_raw = double(),
+    lengkap = logical(),
+    total = double(),
+    wni = double(),
+    wna = double(),
+    key = character(),
+    key_year = character()
+  )
   )
 
   kosong_destinasi <- tibble::tibble(
@@ -917,9 +931,7 @@ peluang_server <- function(id, data, selected_year = NULL) {
           )
         )
       }
-
       x <- t[i, , drop = FALSE]
-
       shiny::tagList(
         shiny::p(
           style = "margin: 16px 0 8px; font-weight: 600;",
