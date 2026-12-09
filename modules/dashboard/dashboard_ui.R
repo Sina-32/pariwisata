@@ -1,10 +1,15 @@
-
 # ============================================================
-# DASHBOARD - sesuai rancangan "Penyajian"
-#   1. Pilihan tahun/periode      -> selectInput "tahun_global" (app.R)
-#   2. Kartu angka (3 kartu)      -> total kunjungan, destinasi, wilayah
-#   4. Area unggah file           -> upload_area_ui()
-#   5. Tabel rekapitulasi         -> panel_rekap
+# DASHBOARD - urutan tampilan dari atas ke bawah:
+#   1. Hero banner                  -> dashboard_atas_ui()  (dipasang di app.R)
+#   2. Area unggah file             -> dashboard_atas_ui()  (dipasang di app.R)
+#   3. Filter dataset (Wilayah+Tahun) -> kepala halaman, kanan judul (slot-filter-header di app.R)
+#   4. Kartu angka (3 kartu)        -> dashboard_ui()  (ikut Tahun + Wilayah)
+#   5. Filter tabel (Kategori+Bulan)  -> dashboard_ui() (slot-filter-tabel)
+#   6. Tabel rekapitulasi           -> dashboard_ui() / panel_rekap
+# Elemen filter dibuat sekali di filter_global_ui() (app.R), lalu dipindahkan
+# oleh JS ke slot di atas saat halaman Dashboard aktif.
+# Hero + unggah dipisah dari dashboard_ui() supaya filter bisa berada
+# SESUDAH unggah, tetapi tetap satu bar global (ID filter tidak ganda).
 # Grafik, insight, dan destinasi unggulan sengaja tidak dipasang.
 # ============================================================
 
@@ -54,9 +59,11 @@ upload_area_ui <- function() {
   )
 }
 
-# Pilihan terkunci (tidak bisa diklik) sampai ada data yang diunggah.
+# Konstanta dan pembuat pilihan terkunci (tidak bisa diklik sampai ada
+# data yang diunggah). JANGAN DIHAPUS: dipakai oleh filter global di app.R.
 FILTER_SEMUA_KATEGORI <- "Semua Kategori"
 FILTER_SEMUA_BULAN <- "Semua"
+FILTER_SEMUA_WILAYAH <- "Semua Wilayah"
 
 pilihan_terkunci <- function(id, label, pilihan, terpilih = pilihan[1]) {
   htmltools::tagQuery(
@@ -68,35 +75,9 @@ pilihan_terkunci <- function(id, label, pilihan, terpilih = pilihan[1]) {
   )$find("select")$addAttrs(disabled = NA)$allTags()
 }
 
-# Bar filter: Kategori Wisata, Tahun, dan Bulan.
-# "tahun_dash" tanpa namespace karena disinkronkan di server utama (app.R).
-filter_dashboard_ui <- function(ns) {
-  shiny::div(
-    class = "dash-filter-bar",
-    
-    shiny::div(
-      class = "dash-filter",
-      pilihan_terkunci(ns("kategori"), "Kategori Wisata", FILTER_SEMUA_KATEGORI)
-    ),
-    
-    shiny::div(
-      class = "dash-filter",
-      pilihan_terkunci("tahun_dash", "Tahun", "Tidak tersedia")
-    ),
-    
-    shiny::div(
-      class = "dash-filter",
-      pilihan_terkunci(
-        ns("bulan"), "Bulan",
-        c(
-          stats::setNames(FILTER_SEMUA_BULAN, "Semua Bulan"),
-          stats::setNames(MONTHS_ID, unname(MONTH_LABELS[MONTHS_ID]))
-        ),
-        FILTER_SEMUA_BULAN
-      )
-    )
-  )
-}
+# Catatan: bar filter Kategori/Tahun/Bulan sekarang bersifat global
+# dan dibuat oleh filter_global_ui() di app.R, jadi tidak ada lagi
+# filter_dashboard_ui() di file ini.
 
 # Banner halaman Dashboard
 
@@ -129,6 +110,15 @@ dashboard_banner_ui <- function() {
   )
 }
 
+# Bagian atas Dashboard: banner + area unggah.
+# Banner ditampilkan melalui kepala halaman di app.R.
+
+dashboard_atas_ui <- function() {
+  shiny::tagList(
+    upload_area_ui()
+  )
+}
+
 dashboard_ui <- function(id) {
   ns <- shiny::NS(id)
   
@@ -146,8 +136,7 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
-    # 1. Banner Dashboard
-    dashboard_banner_ui(),
+    # Banner + unggah + filter ada di app.R.
     
     # Gaya khusus tabel rekapitulasi
     shiny::tags$style(shiny::HTML("
@@ -224,13 +213,7 @@ html body .dash-rekap .dataTables_scrollBody::-webkit-scrollbar-thumb {
 }
 ")),
     
-    # 2. Area unggah
-    upload_area_ui(),
-    
-    # 3. Filter Kategori Wisata, Tahun, dan Bulan
-    filter_dashboard_ui(ns),
-    
-    # 4. Kartu angka
+    # Kartu angka (dihitung dari filter dataset: Tahun + Wilayah)
     shiny::div(
       class = "dash-kpi-row",
       kartu_kpi("Total Kunjungan", "users", "total_visits"),
@@ -238,7 +221,45 @@ html body .dash-rekap .dataTables_scrollBody::-webkit-scrollbar-thumb {
       kartu_kpi("Jumlah Wilayah", "map-location-dot", "region_count")
     ),
     
-    # 5. Tabel rekapitulasi per destinasi
-    shiny::uiOutput(ns("panel_rekap"))
+    # Kartu tabel rekapitulasi. Toolbar-nya STATIS (tidak ikut digambar ulang):
+    #   [Kategori Wisata] [Bulan] [Cari destinasi ........] [Unduh CSV]  (1 baris)
+    # Elemen Kategori + Bulan dipindahkan ke slot-filter-tabel oleh JS di
+    # app.R (pindahFilter). Isi tabel / pesan kosong ada di panel_rekap.
+    shiny::div(
+      class = "dash-panel dash-panel-tabel dash-rekap",
+      
+      shiny::h4("Rekapitulasi Destinasi"),
+      shiny::p(
+        class = "dash-panel-desc",
+        "Daftar destinasi beserta kunjungan WNI, WNA, dan totalnya."
+      ),
+      
+      shiny::div(
+        class = "dash-rekap-toolbar",
+        
+        shiny::div(
+          id = "slot-filter-tabel",
+          class = "dash-rekap-filter"
+        ),
+        
+        shiny::div(
+          class = "dash-rekap-cari",
+          shiny::icon("magnifying-glass"),
+          shiny::textInput(
+            ns("cari_rekap"),
+            label = NULL,
+            placeholder = "Cari destinasi..."
+          )
+        ),
+        
+        shiny::downloadButton(
+          ns("unduh_rekap"),
+          "Unduh CSV",
+          class = "btn-sm dash-rekap-unduh"
+        )
+      ),
+      
+      shiny::uiOutput(ns("panel_rekap"))
+    )
   )
 }
