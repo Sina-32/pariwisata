@@ -11,34 +11,24 @@ wilayah_server <- function(id, data, selected_year) {
       ringkas_komposisi_wilayah(d_tahun())
     )
     
-    # Ringkasan kunjungan per wilayah
+    # Ringkasan dan perubahan kunjungan per wilayah
     ringkasan <- shiny::reactive({
       
-      d <- d_tahun()
-      
-      if (nrow(d) == 0) return(NULL)
-      
-      r <- ringkas_kelompok(d, "kapanewon")
-      
-      r$peringkat <- rank(
-        -r$total,
-        ties.method = "min"
-      )
-      
-      p <- hitung_perubahan(
+      r <- ringkas_dengan_perubahan(
         data(),
         "kapanewon",
         selected_year()
       )
       
-      r$perubahan <- p$tabel$perubahan[
-        match(r$kapanewon, p$tabel$kapanewon)
-      ]
+      if (is.null(r)) return(NULL)
       
-      list(
-        tabel = dplyr::rename(r, wilayah = kapanewon),
-        catatan = p$catatan
-      )
+      r$tabel <- r$tabel |>
+        dplyr::rename(wilayah = kapanewon) |>
+        dplyr::mutate(
+          peringkat = hitung_peringkat(.data$total)
+        )
+      
+      r
     })
     
     # Empat kartu statistik wilayah

@@ -61,48 +61,10 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       )
     }
     
-    # Empat kartu statistik profil wisatawan
+    # Dua kartu statistik profil wisatawan
     output$kartu <- shiny::renderUI({
       
       r <- ringkasan()
-      
-      tertinggi_wni <- destinasi_tertinggi_asal(
-        d_tahun(), "WNI"
-      )
-      
-      tertinggi_wna <- destinasi_tertinggi_asal(
-        d_tahun(), "WNA"
-      )
-      
-      # Kartu destinasi tertinggi
-      kartu_destinasi <- function(t, asal_pilih) {
-        
-        if (nrow(t) == 0) {
-          return(
-            kartu_angka(
-              paste("Destinasi", asal_pilih, "tertinggi"),
-              "Tidak tersedia",
-              "Tidak ada destinasi dengan data lengkap 12 bulan.",
-              ikon = "map-marker-alt"
-            )
-          )
-        }
-        
-        nama <- paste(
-          paste0(t$destinasi, " (", t$kapanewon, ")"),
-          collapse = "; "
-        )
-        
-        kartu_angka(
-          paste("Destinasi", asal_pilih, "tertinggi"),
-          nama,
-          paste(
-            fmt_number(t$total[1]),
-            "kunjungan", asal_pilih
-          ),
-          ikon = "map-marker-alt"
-        )
-      }
       
       shiny::div(
         class = "kj-kartu-baris dua",
@@ -147,11 +109,7 @@ profil_wisatawan_server <- function(id, data, selected_year) {
           ),
           
           ikon = "globe"
-        ),
-        
-        kartu_destinasi(tertinggi_wni, "WNI"),
-        
-        kartu_destinasi(tertinggi_wna, "WNA")
+        )
       )
     })
     
@@ -171,26 +129,9 @@ profil_wisatawan_server <- function(id, data, selected_year) {
     # Komposisi wisatawan berdasarkan kategori
     output$komposisi_kategori <- plotly::renderPlotly({
       
-      d <- d_tahun()
-      
-      df <- d |>
-        dplyr::filter(
-          !is.na(.data$kategori),
-          .data$asal %in% c("WNI", "WNA")
-        ) |>
-        dplyr::group_by(.data$kategori) |>
-        dplyr::group_modify(
-          ~ ringkas_kelompok(.x, "asal")
-        ) |>
-        dplyr::filter(
-          dplyr::n() == 2,
-          all(is.finite(.data$persen)),
-          all(.data$persen >= 0),
-          abs(sum(.data$persen) - 100) < 0.01
-        ) |>
-        dplyr::ungroup()
-      
-      grafik_komposisi_wisatawan(df)
+      grafik_komposisi_wisatawan(
+        ringkas_komposisi_wisatawan(d_tahun())
+      )
     })
     
     # Catatan kelengkapan data
@@ -201,15 +142,9 @@ profil_wisatawan_server <- function(id, data, selected_year) {
       paste0(
         "Sel kosong: ",
         sum(is.na(d$jumlah)),
-        
         " (tidak dihitung sebagai nol). ",
-        
         "Persentase dihitung dari total kunjungan ",
-        "WNI dan WNA yang tercatat. ",
-        
-        "Destinasi tertinggi dibandingkan ",
-        "berdasarkan data lengkap 12 bulan ",
-        "pada masing-masing kelompok wisatawan."
+        "WNI dan WNA yang tercatat."
       )
     })
   })

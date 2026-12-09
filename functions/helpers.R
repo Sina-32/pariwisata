@@ -1,4 +1,3 @@
-
 # Fungsi bantuan bersama untuk seluruh modul.
 
 fmt_number <- function(x, digits = 0) {
@@ -13,12 +12,6 @@ fmt_percent <- function(x, digits = 1) {
   }
   paste0(format(round(x[1], digits), decimal.mark = ",",
                 nsmall = digits), "%")
-}
-
-safe_sum <- function(x) {
-  x <- x[!is.na(x) & is.finite(x)]
-  if (length(x) == 0) return(NA_real_)
-  sum(x)
 }
 
 filter_year_data <- function(data, year) {

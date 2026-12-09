@@ -1,13 +1,14 @@
-
 # ============================================================
 # VISUALISASI KHUSUS ANALISIS KUNJUNGAN
 # ============================================================
 
 
-# Grafik garis total bulanan
-
-# Grafik garis total bulanan
-grafik_garis_bulanan <- function(b) {
+# 1. Grafik garis total bulanan
+grafik_garis_bulanan <- function(
+    b,
+    rata = calc_descriptive(b$total)$mean,
+    perubahan = NULL
+) {
   
   info <- paste0(
     b$bulan,
@@ -16,11 +17,24 @@ grafik_garis_bulanan <- function(b) {
     " kunjungan"
   )
   
-  rata <- calc_descriptive(b$total)$mean
+  # Tambahan informasi perubahan bulanan
+  if (!is.null(perubahan)) {
+    
+    info <- paste0(
+      info,
+      "<br>Perubahan: ",
+      ifelse(
+        is.na(perubahan),
+        "Tidak tersedia",
+        fmt_perubahan(perubahan)
+      )
+    )
+  }
   
   p <- grafik_garis(
     x = b$bulan_num,
     y = b$total,
+    
     hovertext = info,
     
     xaxis = list(
@@ -30,36 +44,94 @@ grafik_garis_bulanan <- function(b) {
     )
   )
   
+  # Garis rata-rata bulanan
   if (is.finite(rata)) {
+    
+    x_rata <- seq(1, 12, length.out = 221)
+    
     p <- p |>
-      plotly::layout(
-        shapes = list(list(
-          type = "line",
-          xref = "paper",
-          x0 = 0,
-          x1 = 1,
-          y0 = rata,
-          y1 = rata,
-          line = list(
-            color = WARNA$dark_gold,
-            width = UKURAN$line_width,
-            dash = "dash"
-          )
-        ))
+      plotly::add_trace(
+        x = x_rata,
+        y = rep(rata, length(x_rata)),
+        
+        type = "scatter",
+        mode = "lines",
+        
+        line = list(
+          color = WARNA$dark_gold,
+          width = UKURAN$line_width,
+          dash = "dash"
+        ),
+        
+        hovertext = rep(
+          paste0(
+            "Rata-rata bulanan",
+            "<br>",
+            fmt_number(rata),
+            " kunjungan"
+          ),
+          length(x_rata)
+        ),
+        
+        hoverinfo = "text",
+        showlegend = FALSE,
+        inherit = FALSE
       )
   }
   
   p
 }
 
-# Grafik batang total per tahun
+# 2. Grafik batang total tahunan
+# Grafik batang total tahunan
 
-grafik_batang_tahunan <- function(t, tahun_pilih = NA) {
+grafik_batang_tahunan <- function(
+    t,
+    tahun_pilih = NA,
+    perubahan = NULL,
+    catatan = NULL
+) {
   
   tahun_txt <- as.character(t$tahun)
   
   terpilih <- !is.na(tahun_pilih) &
     tahun_txt == as.character(tahun_pilih)
+  
+  info <- paste0(
+    "Tahun ", tahun_txt,
+    "<br>",
+    angka_id(t$total),
+    " kunjungan"
+  )
+  
+  # Tambahan informasi perubahan tahunan
+  if (!is.null(perubahan)) {
+    
+    info <- paste0(
+      info,
+      "<br>Perubahan dibanding ",
+      t$tahun - 1L,
+      ": ",
+      ifelse(
+        is.na(perubahan),
+        "Tidak tersedia",
+        fmt_perubahan(perubahan)
+      )
+    )
+  }
+  
+  # Keterangan kesebandingan data
+  if (!is.null(catatan)) {
+    
+    info <- paste0(
+      info,
+      ifelse(
+        nzchar(catatan),
+        paste0("<br>", catatan),
+        ""
+      )
+    )
+  }
   
   grafik_batang(
     label = tahun_txt,
@@ -71,37 +143,22 @@ grafik_batang_tahunan <- function(t, tahun_pilih = NA) {
       WARNA$beige
     ),
     
-    hovertext = paste0(
-      "Tahun ",
-      tahun_txt,
-      "<br>",
-      angka_id(t$total),
-      " kunjungan"
-    ),
+    hovertext = info,
     
     xaxis = list(type = "category")
   )
 }
 
+# 3. Grafik batang WNI dan WNA per bulan
 
 # Grafik batang WNI dan WNA per bulan
+
 grafik_batang_asal <- function(df) {
   
-  df <- df |>
-    dplyr::group_by(.data$bulan_num) |>
-    dplyr::mutate(
-      total_bulan = sum(.data$total),
-      
-      persen = dplyr::if_else(
-        is.finite(.data$total_bulan) &
-          .data$total_bulan > 0,
-        
-        100 * .data$total / .data$total_bulan,
-        
-        NA_real_
-      )
-    ) |>
-    dplyr::ungroup()
+  df$asal <- factor(
+    df$asal,
+    levels = c("WNI", "WNA")
+  )
   
   info <- paste0(
     MONTHS_ID[df$bulan_num],
@@ -139,32 +196,7 @@ grafik_batang_asal <- function(df) {
   )
 }
 
-# Grafik batang total per kelompok
-
-grafik_batang_total <- function(label, total) {
-  
-  label <- factor(label, levels = label)
-  
-  grafik_batang(
-    label = label,
-    total = total,
-    
-    hovertext = paste0(
-      label,
-      "<br>",
-      angka_id(total),
-      " kunjungan"
-    ),
-    
-    xaxis = list(
-      type = "category",
-      automargin = TRUE
-    )
-  )
-}
-
-
-# Grafik batang horizontal
+# 4. Grafik batang horizontal
 
 grafik_batang_mendatar <- function(label, total) {
   
@@ -191,13 +223,20 @@ grafik_batang_mendatar <- function(label, total) {
   )
 }
 
-# Warna kategori wisata
+
+# 5. Warna kategori wisata
+
 warna_kategori_wisata <- function(kategori) {
   
-  kategori <- sort(unique(as.character(kategori)))
+  kategori <- sort(
+    unique(as.character(kategori))
+  )
   
   warna <- stats::setNames(
-    rep(PALET_UTAMA, length.out = length(kategori)),
+    rep(
+      PALET_UTAMA,
+      length.out = length(kategori)
+    ),
     kategori
   )
   
@@ -207,14 +246,19 @@ warna_kategori_wisata <- function(kategori) {
     "Wisata Budaya" = WARNA$success
   )
   
-  cocok <- intersect(names(warna), names(warna_tetap))
+  cocok <- intersect(
+    names(warna),
+    names(warna_tetap)
+  )
   
   warna[cocok] <- warna_tetap[cocok]
   
   warna
 }
 
-# Grafik garis kunjungan bulanan per kategori
+
+# 6. Grafik garis bulanan per kategori
+
 grafik_garis_kategori <- function(df) {
   
   info <- paste0(
@@ -243,11 +287,37 @@ grafik_garis_kategori <- function(df) {
   )
 }
 
-# Grafik komposisi kategori wisata per wilayah
+
+# 7. Tooltip komposisi kunjungan
+
+tooltip_komposisi <- function(label, kelompok, total, persen) {
+  
+  paste0(
+    label,
+    "<br>",
+    kelompok,
+    "<br>",
+    angka_id(total),
+    " kunjungan",
+    "<br>Proporsi: ",
+    vapply(
+      persen,
+      fmt_percent,
+      character(1),
+      digits = 2
+    )
+  )
+}
+
+
+# 8. Grafik komposisi kategori per wilayah
+
 grafik_komposisi_wilayah <- function(df) {
   
   df <- df |>
-    dplyr::filter(is.finite(.data$persen))
+    dplyr::filter(
+      is.finite(.data$persen)
+    )
   
   if (nrow(df) == 0) {
     return(
@@ -262,41 +332,34 @@ grafik_komposisi_wilayah <- function(df) {
     levels = rev(sort(unique(df$wilayah)))
   )
   
-  kategori <- sort(unique(as.character(df$kategori)))
+  kategori <- sort(
+    unique(as.character(df$kategori))
+  )
   
   df$kategori <- factor(
     df$kategori,
     levels = kategori
   )
   
-  warna_kategori <- warna_kategori_wisata(kategori)
-  
-  info <- paste0(
-    df$wilayah,
-    "<br>",
-    df$kategori,
-    "<br>",
-    angka_id(df$total),
-    " kunjungan",
-    "<br>Proporsi: ",
-    vapply(
-      df$persen,
-      fmt_percent,
-      character(1),
-      digits = 2
-    )
-  )
-  
   grafik_batang_bertumpuk(
     label = df$wilayah,
     persen = df$persen,
     kelompok = df$kategori,
-    warna = warna_kategori,
-    hovertext = info
+    
+    warna = warna_kategori_wisata(kategori),
+    
+    hovertext = tooltip_komposisi(
+      df$wilayah,
+      df$kategori,
+      df$total,
+      df$persen
+    )
   )
 }
 
-# Grafik komposisi wisatawan per kategori
+
+# 9. Grafik komposisi wisatawan per kategori
+
 grafik_komposisi_wisatawan <- function(df) {
   
   if (nrow(df) == 0) {
@@ -317,22 +380,6 @@ grafik_komposisi_wisatawan <- function(df) {
     levels = c("WNI", "WNA")
   )
   
-  info <- paste0(
-    df$kategori,
-    "<br>",
-    df$asal,
-    "<br>",
-    angka_id(df$total),
-    " kunjungan",
-    "<br>Proporsi: ",
-    vapply(
-      df$persen,
-      fmt_percent,
-      character(1),
-      digits = 2
-    )
-  )
-  
   grafik_batang_bertumpuk(
     label = df$kategori,
     persen = df$persen,
@@ -343,7 +390,12 @@ grafik_komposisi_wisatawan <- function(df) {
       "WNA" = WARNA$gold
     ),
     
-    hovertext = info
+    hovertext = tooltip_komposisi(
+      df$kategori,
+      df$asal,
+      df$total,
+      df$persen
+    )
   ) |>
     plotly::layout(bargap = 0.45)
 }
