@@ -98,6 +98,12 @@ ui <- shiny::fluidPage(
       href = "css/dashboard.css"
     ),
     
+    shiny::tags$link(
+      rel = "stylesheet",
+      type = "text/css",
+      href = "css/upload.css"
+    ),
+    
     shiny::tags$script(
       src = "js/upload.js",
       defer = NA
@@ -228,98 +234,75 @@ ui <- shiny::fluidPage(
           class = "app-shell",
           
           
-          # Breadcrumb
-          shiny::div(
-            class = "page-navigation",
-            shiny::textOutput("active_breadcrumb")
-          ),
-          
-          
           # --------------------------------------------------
-          # FILTER TAHUN (berlaku untuk semua halaman)
+          # KEPALA HALAMAN: breadcrumb di kiri, filter tahun di kanan
+          # (filter tahun berlaku untuk semua halaman)
           # --------------------------------------------------
           
           shiny::div(
             
-            class = "global-toolbar",
+            class = "page-header",
             
+            # Kiri: judul (Dashboard) atau breadcrumb (menu lain)
             shiny::div(
               
-              class = "year-filter",
+              class = "page-header-teks",
               
-              shiny::selectInput(
-                
-                "tahun_global",
-                
-                "Tahun analisis",
-                
-                choices = "Tidak tersedia",
-                
-                selected = "Tidak tersedia",
-                
-                width = "180px"
-              )
-            )
-          ),
-          
-          
-          # --------------------------------------------------
-          # KARTU UNGGAH FILE (hanya pada Dashboard)
-          # --------------------------------------------------
-          
-          shiny::conditionalPanel(
-            
-            condition = paste(
-              "input.main_navigation === 'dashboard'",
-              "|| !input.main_navigation"
-            ),
-            
-            shiny::div(
-              
-              class = "dash-upload-card",
-              
-              # Kolom unggah asli milik Shiny (disembunyikan oleh CSS)
-              shiny::div(
-                class = "dash-upload-asli",
-                shiny::fileInput(
-                  "file_data",
-                  label = NULL,
-                  multiple = TRUE,
-                  accept = c(".xlsx", ".xls", ".csv")
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation === 'dashboard'",
+                  "|| !input.main_navigation"
+                ),
+                shiny::div(
+                  class = "kj-halaman",
+                  shiny::h3("Dashboard"),
+                  shiny::p(
+                    class = "kj-sub",
+                    paste(
+                      "Ringkasan kunjungan wisatawan dan data",
+                      "yang dipakai seluruh menu."
+                    )
+                  )
                 )
               ),
               
-              shiny::div(
-                
-                class = "dash-upload-grid",
-                
-                # Area klik dan seret-lepas
-                shiny::tags$label(
-                  class = "dash-upload-zone",
-                  `for` = "file_data",
-                  
-                  shiny::span(
-                    class = "dash-upload-ikon",
-                    shiny::icon("cloud-arrow-up")
-                  ),
-                  
-                  shiny::span(
-                    class = "dash-upload-judul",
-                    "Tambah file"
-                  ),
-                  
-                  shiny::span(
-                    class = "dash-upload-teks",
-                    "Pilih atau seret file Excel atau CSV ke sini"
-                  )
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation",
+                  "&& input.main_navigation !== 'dashboard'"
                 ),
-                
-                # Daftar file yang sudah dimuat
-                shiny::uiOutput("panel_berkas")
-              ),
-              
-              # Pesan jika ada file yang gagal dimuat
-              shiny::uiOutput("banner_gagal")
+                shiny::div(
+                  class = "page-navigation",
+                  shiny::textOutput("active_breadcrumb")
+                )
+              )
+            ),
+            
+            # Pada Dashboard, Tahun pindah ke bar filter di halaman itu.
+            shiny::div(
+              class = "year-filter-wrap",
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation",
+                  "&& input.main_navigation !== 'dashboard'"
+                ),
+                shiny::div(
+                  
+                  class = "year-filter",
+                  
+                  # Terkunci (disabled) sampai ada data yang diunggah
+                  htmltools::tagQuery(
+                    shiny::selectInput(
+                      "tahun_global",
+                      "Tahun analisis",
+                      choices = "Tidak tersedia",
+                      selected = "Tidak tersedia",
+                      selectize = FALSE,
+                      width = "auto"
+                    )
+                  )$find("select")$addAttrs(disabled = NA)$allTags()
+                )
+              )
             )
           ),
           
@@ -497,6 +480,38 @@ server <- function(input, output, session) {
   
   
   # ----------------------------------------------------------
+  # FILTER TAHUN: header (menu lain) dan bar filter Dashboard
+  # Keduanya selalu sama; mengubah salah satu mengubah yang lain.
+  # ----------------------------------------------------------
+  
+  atur_tahun <- function(pilihan, terpilih) {
+    for (id in c("tahun_global", "tahun_dash")) {
+      shiny::updateSelectInput(
+        session, id,
+        choices = pilihan,
+        selected = terpilih
+      )
+    }
+  }
+  
+  shiny::observeEvent(input$tahun_dash, {
+    if (!identical(input$tahun_dash, input$tahun_global)) {
+      shiny::updateSelectInput(
+        session, "tahun_global", selected = input$tahun_dash
+      )
+    }
+  }, ignoreInit = TRUE)
+  
+  shiny::observeEvent(input$tahun_global, {
+    if (!identical(input$tahun_global, input$tahun_dash)) {
+      shiny::updateSelectInput(
+        session, "tahun_dash", selected = input$tahun_global
+      )
+    }
+  }, ignoreInit = TRUE)
+  
+  
+  # ----------------------------------------------------------
   # PROSES UNGGAH FILE
   # ----------------------------------------------------------
   
@@ -561,12 +576,7 @@ server <- function(input, output, session) {
     
     tahun <- sort(unique(hasil$data$tahun))
     
-    shiny::updateSelectInput(
-      session,
-      "tahun_global",
-      choices = as.character(tahun),
-      selected = as.character(max(tahun))
-    )
+    atur_tahun(as.character(tahun), as.character(max(tahun)))
   })
   
   
@@ -583,6 +593,15 @@ server <- function(input, output, session) {
     "data_ready",
     suspendWhenHidden = FALSE
   )
+  
+  
+  # ----------------------------------------------------------
+  # KUNCI FILTER TAHUN
+  # ----------------------------------------------------------
+  
+  shiny::observe({
+    session$sendCustomMessage("kunci_tahun", is.null(app_data()))
+  })
   
   
   # ----------------------------------------------------------
@@ -652,12 +671,7 @@ server <- function(input, output, session) {
       app_info(NULL)
       upload_error(NULL)
       
-      shiny::updateSelectInput(
-        session,
-        "tahun_global",
-        choices = "Tidak tersedia",
-        selected = "Tidak tersedia"
-      )
+      atur_tahun("Tidak tersedia", "Tidak tersedia")
       
       return()
     }
@@ -672,12 +686,7 @@ server <- function(input, output, session) {
       pilihan <- max(tahun)
     }
     
-    shiny::updateSelectInput(
-      session,
-      "tahun_global",
-      choices = as.character(tahun),
-      selected = as.character(pilihan)
-    )
+    atur_tahun(as.character(tahun), as.character(pilihan))
   }, ignoreInit = TRUE)
   
   
@@ -712,23 +721,14 @@ server <- function(input, output, session) {
         class = "dash-file-head",
         
         shiny::div(
-          shiny::div(
-            class = "dash-file-judul",
-            "File yang diunggah"
-          ),
-          shiny::div(
-            class = "dash-file-sub",
-            paste0(
-              length(berkas), " file \u00b7 tahun ", rentang,
-              " \u00b7 ", fmt_number(nrow(d)),
-              " baris pengamatan bulanan"
-            )
-          )
+          class = "dash-file-judul",
+          "Upload file"
         ),
         
-        shiny::span(
-          class = "dash-pill",
-          paste(length(tahun), "tahun aktif")
+        shiny::downloadButton(
+          "unduh_data",
+          "Unduh data bersih (CSV)",
+          class = "btn-sm dash-unduh"
         )
       ),
       
@@ -742,7 +742,7 @@ server <- function(input, output, session) {
             
             shiny::span(
               class = "dash-file-ikon",
-              shiny::icon("file-excel")
+              shiny::icon("file")
             ),
             
             shiny::div(
@@ -766,10 +766,9 @@ server <- function(input, output, session) {
         })
       ),
       
-      shiny::div(
-        class = "dash-file-foot",
-        
-        if (length(catatan) > 0) {
+      if (length(catatan) > 0) {
+        shiny::div(
+          class = "dash-file-foot",
           shiny::tags$details(
             shiny::tags$summary(
               paste0(length(catatan), " catatan saat membaca file")
@@ -778,16 +777,8 @@ server <- function(input, output, session) {
               lapply(catatan, shiny::tags$li)
             )
           )
-        } else {
-          shiny::span()
-        },
-        
-        shiny::downloadButton(
-          "unduh_data",
-          "Unduh data bersih (CSV)",
-          class = "btn-sm dash-unduh"
         )
-      )
+      }
     )
   })
   

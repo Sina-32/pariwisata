@@ -1,24 +1,18 @@
 # ============================================================
-# FUNGSI BANTU TAMPILAN DASHBOARD
+# FUNGSI BANTU
 # ============================================================
 
-# Isi kartu indikator: angka besar dan keterangan kecil di bawahnya.
 isi_kpi <- function(nilai, catatan, kosong = FALSE) {
   shiny::tagList(
-    shiny::div(
-      class = paste("dash-kpi-value", if (kosong) "kosong"),
-      nilai
-    ),
+    shiny::div(class = paste("dash-kpi-value", if (kosong) "kosong"), nilai),
     shiny::div(class = "dash-kpi-note", catatan)
   )
 }
 
-# Isi kartu saat dataset belum diunggah.
 kpi_menunggu <- function() {
   isi_kpi("\u2014", "Menunggu dataset", kosong = TRUE)
 }
 
-# Kotak pengganti saat panel belum bisa menampilkan isi.
 panel_kosong <- function(ikon, judul, teks, polos = FALSE) {
   shiny::div(
     class = paste("dash-kosong", if (polos) "polos"),
@@ -28,16 +22,70 @@ panel_kosong <- function(ikon, judul, teks, polos = FALSE) {
   )
 }
 
-# Banner insight.
-banner_insight <- function(...) {
-  shiny::div(
-    class = "dash-insight",
-    shiny::span(
-      class = "dash-insight-ikon",
-      shiny::icon("wand-magic-sparkles")
-    ),
-    shiny::div(...)
+KOLOM_REKAP <- c(
+  "No.", "Nama Destinasi", "Wilayah", "Kategori Wisata",
+  "Jumlah Kunjungan WNI", "Jumlah Kunjungan WNA", "Total Kunjungan"
+)
+
+# Kategori dengan kunjungan terbanyak (untuk destinasi bertipe >1 kategori)
+kategori_utama <- function(kategori, jumlah) {
+  kategori <- as.character(kategori)
+  ada <- which(!is.na(kategori) & kategori != "")
+  if (length(ada) == 0) return(LABEL_BELUM)
+  tk <- tapply(jumlah[ada], kategori[ada], function(x) sum(x, na.rm = TRUE))
+  names(tk)[which.max(tk)]
+}
+
+# Jumlah satu asal wisatawan; semua kosong tetap NA (bukan 0)
+jumlah_asal <- function(jumlah, asal, nilai) {
+  v <- jumlah[which(as.character(asal) == nilai)]
+  if (length(v) == 0 || all(is.na(v))) NA_real_ else sum(v, na.rm = TRUE)
+}
+
+# Rekap: satu destinasi (nama + wilayah) satu baris, urut total tertinggi
+rekap_per_destinasi <- function(d) {
+  kosong <- tibble::tibble(
+    `No.` = integer(), `Nama Destinasi` = character(),
+    Wilayah = character(), `Kategori Wisata` = character(),
+    `Jumlah Kunjungan WNI` = double(), `Jumlah Kunjungan WNA` = double(),
+    `Total Kunjungan` = double()
   )
+  if (is.null(d) || nrow(d) == 0) return(kosong)
+  
+  d <- dplyr::as_tibble(d)
+  d$kunci <- kunci_destinasi(d$destinasi, d$kapanewon)
+  
+  d |>
+    dplyr::group_by(.data$kunci) |>
+    dplyr::summarise(
+      `Nama Destinasi` = dplyr::first(as.character(.data$destinasi)),
+      Wilayah = dplyr::first(dplyr::coalesce(
+        as.character(.data$kapanewon), "Tidak tercatat"
+      )),
+      `Kategori Wisata` = kategori_utama(.data$kategori, .data$jumlah),
+      `Jumlah Kunjungan WNI` = jumlah_asal(.data$jumlah, .data$asal, "WNI"),
+      `Jumlah Kunjungan WNA` = jumlah_asal(.data$jumlah, .data$asal, "WNA"),
+      .groups = "drop"
+    ) |>
+    dplyr::mutate(
+      `Total Kunjungan` = dplyr::if_else(
+        is.na(.data$`Jumlah Kunjungan WNI`) & is.na(.data$`Jumlah Kunjungan WNA`),
+        NA_real_,
+        rowSums(
+          cbind(.data$`Jumlah Kunjungan WNI`, .data$`Jumlah Kunjungan WNA`),
+          na.rm = TRUE
+        )
+      )
+    ) |>
+    dplyr::arrange(dplyr::desc(.data$`Total Kunjungan`), .data$`Nama Destinasi`) |>
+    dplyr::mutate(`No.` = dplyr::row_number()) |>
+    dplyr::select(dplyr::all_of(KOLOM_REKAP))
+}
+
+# "2025-03-01" -> "Maret 2025"
+nama_bulan_tahun <- function(tanggal) {
+  singkat <- MONTHS_ID[as.integer(format(tanggal, "%m"))]
+  paste(unname(MONTH_LABELS[singkat]), format(tanggal, "%Y"))
 }
 
 
@@ -51,418 +99,234 @@ dashboard_server <- function(id, data, selected_year) {
     
     ns <- session$ns
     
-    # Penanda: sudah ada data atau belum.
-    # data() berhenti diam-diam (req) saat belum ada unggahan,
-    # jadi dicek lewat tryCatch.
     ada_data <- shiny::reactive({
       d <- tryCatch(data(), error = function(e) NULL)
       !is.null(d) && nrow(d) > 0
     })
     
-    # Mengambil data berdasarkan tahun yang dipilih
     year_data <- shiny::reactive({
       filter_year_data(data(), selected_year())
     })
     
-    # Ringkasan bulanan
-    monthly_data <- shiny::reactive({
-      monthly_totals(year_data(), selected_year())
-    })
+    # ---------------- Filter Kategori, Tahun, Bulan ----------------
     
-    # Ringkasan kategori
-    category_data <- shiny::reactive({
+    # Pilihan kategori mengikuti kategori pada tahun terpilih;
+    # pilihan pengguna dipertahankan selama masih tersedia.
+    shiny::observe({
+      d <- tryCatch(year_data(), error = function(e) NULL)
       
-      d <- year_data()
-      
-      if (nrow(d) == 0) {
-        return(tibble::tibble(
-          kategori = character(),
-          total = double()
-        ))
+      kat <- if (is.null(d) || nrow(d) == 0) {
+        character()
+      } else {
+        sort(unique(stats::na.omit(as.character(d$kategori))))
       }
       
-      d |>
-        dplyr::group_by(.data$kategori) |>
-        dplyr::summarise(
-          total = safe_sum(.data$jumlah),
-          .groups = "drop"
-        ) |>
-        dplyr::filter(!is.na(.data$total)) |>
-        dplyr::arrange(dplyr::desc(.data$total))
+      pilihan <- c(FILTER_SEMUA_KATEGORI, kat)
+      terpilih <- shiny::isolate(input$kategori)
+      
+      if (is.null(terpilih) || !terpilih %in% pilihan) {
+        terpilih <- FILTER_SEMUA_KATEGORI
+      }
+      
+      shiny::updateSelectInput(
+        session, "kategori",
+        choices = pilihan, selected = terpilih
+      )
     })
     
-    # Ringkasan destinasi lengkap
-    destination_data <- shiny::reactive({
+    # Data setelah filter tahun, kategori, dan bulan
+    terfilter <- shiny::reactive({
+      d <- year_data()
       
-      destination_totals(year_data()) |>
-        dplyr::filter(
-          .data$lengkap,
-          !is.na(.data$total)
-        ) |>
-        dplyr::arrange(dplyr::desc(.data$total))
+      kat <- input$kategori
+      if (!is.null(kat) && nzchar(kat) && kat != FILTER_SEMUA_KATEGORI) {
+        d <- d[which(as.character(d$kategori) == kat), , drop = FALSE]
+      }
+      
+      bln <- input$bulan
+      if (!is.null(bln) && bln %in% MONTHS_ID) {
+        d <- d[which(as.character(d$bulan) == bln), , drop = FALSE]
+      }
+      
+      d
     })
     
-    
-    # ----------------------------------------------------------
-    # JUDUL
-    # ----------------------------------------------------------
-    
-    output$subjudul <- shiny::renderText({
+    # Destinasi tanpa kunjungan (total 0 atau semua kosong) dikeluarkan
+    aktif <- shiny::reactive({
+      d <- terfilter()
+      if (nrow(d) == 0) return(d)
       
+      kunci <- kunci_destinasi(d$destinasi, d$kapanewon)
+      total <- tapply(d$jumlah, kunci, function(x) sum(x, na.rm = TRUE))
+      ada <- names(total)[total > 0]
+      
+      d[kunci %in% ada, , drop = FALSE]
+    })
+    
+    # Ada baris ganda (kombinasi yang sama tercatat lebih dari sekali)?
+    ada_ganda <- shiny::reactive({
+      d <- terfilter()
+      nrow(d) > 0 && any(duplicated(d[
+        c("tahun", "kategori", "destinasi", "kapanewon", "asal", "bulan")
+      ]))
+    })
+    
+    output$ket_filter <- shiny::renderText({
       if (!ada_data()) {
-        return(paste(
-          "Statistik kunjungan akan dihitung otomatis",
-          "setelah dataset diunggah."
-        ))
+        return("Filter aktif setelah dataset diunggah.")
       }
       
       tahun <- selected_year()
+      kat <- input$kategori
+      bln <- input$bulan
       
-      if (length(tahun) == 0 || is.na(tahun[1])) {
-        return("Gambaran umum statistik kunjungan wisatawan.")
+      teks_tahun <- if (length(tahun) == 0 || is.na(tahun[1])) {
+        "tahun belum dipilih"
+      } else {
+        paste("tahun", tahun[1])
+      }
+      
+      teks_kategori <- if (is.null(kat) || kat == FILTER_SEMUA_KATEGORI) {
+        "semua kategori"
+      } else {
+        kat
+      }
+      
+      teks_bulan <- if (!is.null(bln) && bln %in% MONTHS_ID) {
+        unname(MONTH_LABELS[bln])
+      } else {
+        "semua bulan"
       }
       
       paste0(
-        "Gambaran umum statistik kunjungan wisatawan tahun ",
-        tahun[1], "."
+        "Menampilkan data: ",
+        paste(c(teks_tahun, teks_kategori, teks_bulan), collapse = " \u00b7 "),
+        ". Destinasi tanpa kunjungan tidak dihitung."
       )
     })
     
+    # ---------------- Judul ----------------
+    output$subjudul <- shiny::renderText({
+      if (!ada_data()) {
+        return("Angka ringkasan dihitung otomatis setelah dataset diunggah.")
+      }
+      tahun <- selected_year()
+      if (length(tahun) == 0 || is.na(tahun[1])) {
+        return("Gambaran umum statistik kunjungan wisatawan.")
+      }
+      paste0("Gambaran umum statistik kunjungan wisatawan tahun ", tahun[1], ".")
+    })
     
-    # ----------------------------------------------------------
-    # KARTU INDIKATOR
-    # ----------------------------------------------------------
-    
-    # 1. Total kunjungan
+    # ---------------- 3 kartu angka ----------------
     output$total_visits <- shiny::renderUI({
-      
       if (!ada_data()) return(kpi_menunggu())
-      
-      d <- year_data()
-      
-      duplicate_keys <- if (nrow(d) > 0) {
-        any(duplicated(d[
-          c("tahun", "kategori", "destinasi",
-            "kapanewon", "asal", "bulan")
-        ]))
-      } else {
-        FALSE
-      }
-      
-      total <- if (duplicate_keys) {
-        NA_real_
-      } else {
-        safe_sum(d$jumlah)
-      }
-      
+      d <- terfilter()
+      total <- if (ada_ganda()) NA_real_ else safe_sum(d$jumlah)
       isi_kpi(fmt_number(total), "Total kunjungan tercatat")
     })
     
-    # 2. Jumlah destinasi unik
     output$destination_count <- shiny::renderUI({
-      
       if (!ada_data()) return(kpi_menunggu())
-      
-      # Destinasi unik = kombinasi nama dan wilayah, sehingga satu
-      # destinasi tetap dihitung sekali walau punya 24 catatan per tahun.
-      n <- nrow(dplyr::distinct(
-        year_data()[c("destinasi", "kapanewon")]
-      ))
-      
-      isi_kpi(fmt_number(n), "Destinasi unik yang tercatat")
+      n <- nrow(dplyr::distinct(aktif()[c("destinasi", "kapanewon")]))
+      isi_kpi(fmt_number(n), "Destinasi unik dengan kunjungan")
     })
     
-    # 3. Jumlah wilayah (kapanewon)
     output$region_count <- shiny::renderUI({
-      
       if (!ada_data()) return(kpi_menunggu())
-      
-      wilayah <- unique(year_data()$kapanewon)
-      
-      # Baris tanpa wilayah dan "Tidak Tercatat" bukan wilayah sebenarnya
-      wilayah <- wilayah[
-        !is.na(wilayah) &
-          wilayah != "" &
-          tolower(wilayah) != "tidak tercatat"
-      ]
-      
-      isi_kpi(
-        fmt_number(length(wilayah)),
-        "Kapanewon dengan destinasi tercatat"
-      )
+      w <- unique(aktif()$kapanewon)
+      w <- w[!is.na(w) & w != "" & tolower(w) != "tidak tercatat"]
+      isi_kpi(fmt_number(length(w)), "Wilayah dengan destinasi tercatat")
     })
     
-    # 4. Rata-rata kunjungan bulanan
-    output$monthly_average <- shiny::renderUI({
-      
-      if (!ada_data()) return(kpi_menunggu())
-      
-      m <- monthly_data()
-      valid <- m$total[!is.na(m$total)]
-      
-      avg <- if (length(valid) > 0) {
-        mean(valid)
-      } else {
-        NA_real_
-      }
-      
-      isi_kpi(fmt_number(avg), "Rata-rata dari bulan tersedia")
+    # ---------------- Tabel rekapitulasi per destinasi ----------------
+    
+    rekap <- shiny::reactive({
+      rekap_per_destinasi(aktif())
     })
     
-    # 5. Bulan dengan kunjungan tertinggi
-    output$highest_month <- shiny::renderUI({
-      
-      if (!ada_data()) return(kpi_menunggu())
-      
-      m <- monthly_data() |>
-        dplyr::filter(!is.na(.data$total))
-      
-      if (nrow(m) == 0) {
-        return(isi_kpi(
-          "Tidak tersedia",
-          "Data bulanan belum tersedia",
-          kosong = TRUE
-        ))
-      }
-      
-      peak <- m |>
-        dplyr::slice_max(
-          order_by = .data$total,
-          n = 1,
-          with_ties = FALSE
-        )
-      
-      month_name <- unname(
-        MONTH_LABELS[as.character(peak$bulan[1])]
-      )
-      
-      isi_kpi(
-        month_name,
-        paste(fmt_number(peak$total[1]), "kunjungan")
-      )
-    })
-    
-    
-    # ----------------------------------------------------------
-    # INSIGHT OTOMATIS
-    # ----------------------------------------------------------
-    
-    output$insight <- shiny::renderUI({
-      
-      if (!ada_data()) return(NULL)
-      
-      m <- monthly_data() |>
-        dplyr::filter(!is.na(.data$total))
-      
-      kat <- category_data()
-      
-      if (nrow(m) == 0) {
-        return(banner_insight(
-          "Data belum tersedia untuk tahun yang dipilih."
-        ))
-      }
-      
-      peak <- m |>
-        dplyr::slice_max(
-          order_by = .data$total,
-          n = 1,
-          with_ties = FALSE
-        )
-      
-      month_name <- unname(
-        MONTH_LABELS[as.character(peak$bulan[1])]
-      )
-      
-      teks_kategori <- if (nrow(kat) > 0) {
-        shiny::tagList(
-          "Kategori dengan kontribusi tertinggi adalah ",
-          shiny::strong(kat$kategori[1]),
-          "."
-        )
-      } else {
-        "Data kategori belum tersedia."
-      }
-      
-      banner_insight(
-        shiny::strong("Insight tahun analisis: "),
-        "Kunjungan tertinggi terjadi pada ",
-        shiny::strong(month_name),
-        " dengan ",
-        shiny::strong(fmt_number(peak$total[1])),
-        " kunjungan. ",
-        teks_kategori
-      )
-    })
-    
-    
-    # ----------------------------------------------------------
-    # PANEL GRAFIK
-    # ----------------------------------------------------------
-    
-    output$panel_tren <- shiny::renderUI({
-      
-      if (!ada_data()) {
-        return(panel_kosong(
-          "chart-line",
-          "Grafik tren belum tersedia",
-          "Unggah file Excel atau CSV di bagian atas untuk melihat tren bulanan."
-        ))
-      }
-      
-      if (nrow(year_data()) == 0) {
-        return(panel_kosong(
-          "chart-line",
-          "Data tahun ini belum tersedia",
-          "Pilih tahun lain pada filter Tahun analisis."
-        ))
-      }
-      
-      shiny::plotOutput(ns("monthly_plot"), height = "310px")
-    })
-    
-    output$panel_kategori <- shiny::renderUI({
-      
-      if (!ada_data()) {
-        return(panel_kosong(
-          "chart-pie",
-          "Komposisi belum tersedia",
-          "Proporsi kategori akan muncul setelah data dimuat."
-        ))
-      }
-      
-      if (nrow(category_data()) == 0) {
-        return(panel_kosong(
-          "chart-pie",
-          "Data kategori belum tersedia",
-          "Tahun yang dipilih belum memiliki data kategori."
-        ))
-      }
-      
-      shiny::plotOutput(ns("category_plot"), height = "310px")
-    })
-    
-    # Grafik tren bulanan
-    output$monthly_plot <- shiny::renderPlot({
-      
-      d <- year_data()
-      shiny::req(nrow(d) > 0)
-      
-      plot_monthly_trend(
-        monthly_data(),
-        "Tren kunjungan wisatawan"
-      )
-      
-    }, res = 96)
-    
-    # Grafik kategori
-    output$category_plot <- shiny::renderPlot({
-      
-      kat <- category_data()
-      
-      if (nrow(kat) == 0) {
-        return(
-          ggplot2::ggplot() +
-            ggplot2::labs(
-              title = "Data kategori belum tersedia"
-            ) +
-            ggplot2::theme_void()
-        )
-      }
-      
-      plot_donut(
-        kat,
-        label_col = "kategori",
-        title = "Komposisi kategori wisata"
-      )
-      
-    }, res = 96)
-    
-    
-    # ----------------------------------------------------------
-    # TABEL DESTINASI UNGGULAN
-    # ----------------------------------------------------------
-    
-    output$panel_tabel <- shiny::renderUI({
-      
+    output$panel_rekap <- shiny::renderUI({
       if (!ada_data()) {
         return(panel_kosong(
           "table-list",
-          "Belum ada data destinasi untuk ditampilkan",
-          "Silakan unggah dataset Excel atau CSV untuk melihat peringkat destinasi unggulan.",
+          "Belum ada data yang diunggah",
+          "Rekapitulasi muncul setelah file Excel atau CSV dimuat.",
           polos = TRUE
         ))
       }
-      
-      if (nrow(destination_data()) == 0) {
+      if (nrow(rekap()) == 0) {
         return(panel_kosong(
-          "table-list",
-          "Belum ada destinasi dengan data lengkap",
-          "Tahun yang dipilih belum memiliki destinasi dengan data 12 bulan lengkap.",
+          "magnifying-glass",
+          "Tidak ada destinasi",
+          "Tidak ada destinasi dengan kunjungan pada filter yang dipilih.",
           polos = TRUE
         ))
       }
-      
       shiny::div(
-        class = "dash-panel",
-        shiny::tableOutput(ns("top_destinations"))
+        class = "dash-panel dash-panel-tabel dash-rekap",
+        DT::DTOutput(ns("tabel_rekap"))
       )
     })
     
-    output$top_destinations <- shiny::renderTable({
+    output$tabel_rekap <- DT::renderDT({
       
-      d <- destination_data()
-      
-      if (nrow(d) == 0) {
-        return(data.frame(
-          Informasi = "Belum tersedia data destinasi lengkap."
-        ))
-      }
-      
-      d |>
-        dplyr::slice_head(n = 5) |>
-        dplyr::transmute(
-          Destinasi = .data$destinasi,
-          Kategori = .data$kategori,
-          Wilayah = .data$kapanewon,
-          `Jumlah kunjungan` = vapply(
-            .data$total,
-            fmt_number,
-            character(1)
+      tabel_interaktif(
+        rekap(),
+        options = list(
+          searching = FALSE,
+          ordering = TRUE,
+          scrollX = TRUE,
+          autoWidth = FALSE,
+          order = list(list(6, "desc")),
+          dom = 't<"dash-tabel-foot"ip>',
+          
+          columnDefs = list(
+            # Kolom No.: tidak bisa diurutkan, diisi ulang sesuai urutan tampil
+            list(targets = 0, orderable = FALSE, className = "kol-no"),
+            # Kolom angka: format Indonesia, kosong = tanda strip
+            list(
+              targets = c(4, 5, 6),
+              className = "kol-angka",
+              render = DT::JS(
+                "function(data, type) {",
+                "  if (type !== 'display') return data;",
+                "  if (data === null || data === '') return '—';",
+                "  return new Intl.NumberFormat('id-ID').format(data);",
+                "}"
+              )
+            )
+          ),
+          
+          # Nomor mengikuti urutan yang sedang tampil (urut/cari/halaman)
+          drawCallback = DT::JS(
+            "function(settings) {",
+            "  var api = this.api();",
+            "  var awal = api.page.info().start;",
+            "  api.column(0, {page: 'current'}).nodes().each(function(sel, i) {",
+            "    sel.innerHTML = awal + i + 1;",
+            "  });",
+            "}"
+          ),
+          
+          infoCallback = DT::JS(
+            "function(settings, start, end, max, total, pre) {",
+            "  var f = new Intl.NumberFormat('id-ID');",
+            "  if (total === 0) return 'Tidak ada data';",
+            "  var teks = 'Menampilkan ' + f.format(start) + ' sampai ' +",
+            "             f.format(end) + ' dari ' + f.format(total) + ' destinasi';",
+            "  if (max !== total) teks += ' (difilter dari ' + f.format(max) + ' destinasi)';",
+            "  return teks;",
+            "}"
+          ),
+          
+          language = list(
+            thousands = ".",
+            decimal = ",",
+            emptyTable = "Belum ada data",
+            infoEmpty = "Tidak ada data",
+            zeroRecords = "Tidak ada destinasi yang cocok"
           )
         )
-      
-    },
-    striped = TRUE,
-    bordered = FALSE,
-    hover = TRUE,
-    spacing = "s",
-    width = "100%"
-    )
-    
-    
-    # ----------------------------------------------------------
-    # INFORMASI PERIODE DAN KUALITAS DATA
-    # ----------------------------------------------------------
-    
-    output$period <- shiny::renderText({
-      
-      year <- selected_year()
-      
-      if (length(year) == 0 || is.na(year[1])) {
-        return("Periode data belum tersedia.")
-      }
-      
-      paste("Tahun analisis:", year[1])
+      )
     })
-    
-    output$quality_note <- shiny::renderText({
-      
-      if (!ada_data()) {
-        return("Belum ada data untuk diperiksa.")
-      }
-      
-      quality_note(year_data())
-    })
-    
   })
 }
