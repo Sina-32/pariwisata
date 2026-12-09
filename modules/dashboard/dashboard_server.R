@@ -82,6 +82,17 @@ rekap_per_destinasi <- function(d) {
     dplyr::select(dplyr::all_of(KOLOM_REKAP))
 }
 
+# Buang destinasi tanpa kunjungan (total 0 atau semua kosong)
+buang_tanpa_kunjungan <- function(d) {
+  if (nrow(d) == 0) return(d)
+  
+  kunci <- kunci_destinasi(d$destinasi, d$kapanewon)
+  total <- tapply(d$jumlah, kunci, function(x) sum(x, na.rm = TRUE))
+  ada <- names(total)[total > 0]
+  
+  d[kunci %in% ada, , drop = FALSE]
+}
+
 # "2025-03-01" -> "Maret 2025"
 nama_bulan_tahun <- function(tanggal) {
   singkat <- MONTHS_ID[as.integer(format(tanggal, "%m"))]
@@ -91,9 +102,16 @@ nama_bulan_tahun <- function(tanggal) {
 
 # ============================================================
 # SERVER DASHBOARD
+#   data              : reactive seluruh data (belum difilter)
+#   selected_year     : reactive tahun          -> filter DATASET
+#   selected_wilayah  : reactive wilayah        -> filter DATASET (NULL = semua)
+#   selected_kategori : reactive kategori       -> filter TABEL   (NULL = semua)
+#   selected_month    : reactive bulan          -> filter TABEL   (NULL = semua)
+# Filter dataset memengaruhi kartu angka dan tabel; filter tabel hanya tabel.
 # ============================================================
 
-dashboard_server <- function(id, data, selected_year) {
+dashboard_server <- function(id, data, selected_year, selected_month,
+                             selected_wilayah, selected_kategori) {
   
   shiny::moduleServer(id, function(input, output, session) {
     
@@ -108,102 +126,55 @@ dashboard_server <- function(id, data, selected_year) {
       filter_year_data(data(), selected_year())
     })
     
-    # ---------------- Filter Kategori, Tahun, Bulan ----------------
+    # ---------------- Filter ----------------
+    # DATASET : tahun + wilayah  -> kartu angka dan tabel
+    # TABEL   : kategori + bulan -> hanya tabel
     
-    # Pilihan kategori mengikuti kategori pada tahun terpilih;
-    # pilihan pengguna dipertahankan selama masih tersedia.
-    shiny::observe({
-      d <- tryCatch(year_data(), error = function(e) NULL)
-      
-      kat <- if (is.null(d) || nrow(d) == 0) {
-        character()
-      } else {
-        d <- d[which(d$jumlah > 0), , drop = FALSE]
-        sort(unique(stats::na.omit(as.character(d$kategori))))
-      }
-      
-      pilihan <- c(FILTER_SEMUA_KATEGORI, kat)
-      terpilih <- shiny::isolate(input$kategori)
-      
-      if (is.null(terpilih) || !terpilih %in% pilihan) {
-        terpilih <- FILTER_SEMUA_KATEGORI
-      }
-      
-      shiny::updateSelectInput(
-        session, "kategori",
-        choices = pilihan, selected = terpilih
-      )
-    })
-    
-    # Data setelah filter tahun, kategori, dan bulan
-    terfilter <- shiny::reactive({
+    # Data setelah filter tahun dan wilayah
+    dataset <- shiny::reactive({
       d <- year_data()
       
-      kat <- input$kategori
-      if (!is.null(kat) && nzchar(kat) && kat != FILTER_SEMUA_KATEGORI) {
+      wil <- selected_wilayah()
+      if (!is.null(wil)) {
+        d <- d[which(as.character(d$kapanewon) == wil), , drop = FALSE]
+      }
+      
+      d
+    })
+    
+    # Dataset tanpa destinasi yang tidak punya kunjungan (untuk kartu angka)
+    aktif_dataset <- shiny::reactive({
+      buang_tanpa_kunjungan(dataset())
+    })
+    
+    # Data tabel: dataset + filter kategori dan bulan
+    terfilter <- shiny::reactive({
+      d <- dataset()
+      
+      kat <- selected_kategori()
+      if (!is.null(kat)) {
         d <- d[which(as.character(d$kategori) == kat), , drop = FALSE]
       }
       
-      bln <- input$bulan
-      if (!is.null(bln) && bln %in% MONTHS_ID) {
+      bln <- selected_month()
+      if (!is.null(bln)) {
         d <- d[which(as.character(d$bulan) == bln), , drop = FALSE]
       }
       
       d
     })
     
-    # Destinasi tanpa kunjungan (total 0 atau semua kosong) dikeluarkan
+    # Tabel: destinasi tanpa kunjungan dikeluarkan
     aktif <- shiny::reactive({
-      d <- terfilter()
-      if (nrow(d) == 0) return(d)
-      
-      kunci <- kunci_destinasi(d$destinasi, d$kapanewon)
-      total <- tapply(d$jumlah, kunci, function(x) sum(x, na.rm = TRUE))
-      ada <- names(total)[total > 0]
-      
-      d[kunci %in% ada, , drop = FALSE]
+      buang_tanpa_kunjungan(terfilter())
     })
     
     # Ada baris ganda (kombinasi yang sama tercatat lebih dari sekali)?
     ada_ganda <- shiny::reactive({
-      d <- terfilter()
+      d <- dataset()
       nrow(d) > 0 && any(duplicated(d[
         c("tahun", "kategori", "destinasi", "kapanewon", "asal", "bulan")
       ]))
-    })
-    
-    output$ket_filter <- shiny::renderText({
-      if (!ada_data()) {
-        return("Filter aktif setelah dataset diunggah.")
-      }
-      
-      tahun <- selected_year()
-      kat <- input$kategori
-      bln <- input$bulan
-      
-      teks_tahun <- if (length(tahun) == 0 || is.na(tahun[1])) {
-        "tahun belum dipilih"
-      } else {
-        paste("tahun", tahun[1])
-      }
-      
-      teks_kategori <- if (is.null(kat) || kat == FILTER_SEMUA_KATEGORI) {
-        "semua kategori"
-      } else {
-        kat
-      }
-      
-      teks_bulan <- if (!is.null(bln) && bln %in% MONTHS_ID) {
-        unname(MONTH_LABELS[bln])
-      } else {
-        "semua bulan"
-      }
-      
-      paste0(
-        "Menampilkan data: ",
-        paste(c(teks_tahun, teks_kategori, teks_bulan), collapse = " \u00b7 "),
-        ". Destinasi tanpa kunjungan tidak dihitung."
-      )
     })
     
     # ---------------- Judul ----------------
@@ -221,20 +192,20 @@ dashboard_server <- function(id, data, selected_year) {
     # ---------------- 3 kartu angka ----------------
     output$total_visits <- shiny::renderUI({
       if (!ada_data()) return(kpi_menunggu())
-      d <- terfilter()
+      d <- dataset()
       total <- if (ada_ganda()) NA_real_ else safe_sum(d$jumlah)
       isi_kpi(fmt_number(total), "Total kunjungan tercatat")
     })
     
     output$destination_count <- shiny::renderUI({
       if (!ada_data()) return(kpi_menunggu())
-      n <- nrow(dplyr::distinct(aktif()[c("destinasi", "kapanewon")]))
+      n <- nrow(dplyr::distinct(aktif_dataset()[c("destinasi", "kapanewon")]))
       isi_kpi(fmt_number(n), "Destinasi unik dengan kunjungan")
     })
     
     output$region_count <- shiny::renderUI({
       if (!ada_data()) return(kpi_menunggu())
-      w <- unique(aktif()$kapanewon)
+      w <- unique(aktif_dataset()$kapanewon)
       w <- w[!is.na(w) & w != "" & tolower(w) != "tidak tercatat"]
       isi_kpi(fmt_number(length(w)), "Wilayah dengan destinasi tercatat")
     })
@@ -262,15 +233,7 @@ dashboard_server <- function(id, data, selected_year) {
           polos = TRUE
         ))
       }
-      shiny::div(
-        class = "dash-panel dash-panel-tabel dash-rekap",
-        shiny::downloadButton(
-          ns("unduh_rekap"),
-          "Unduh CSV",
-          class = "btn-sm dash-rekap-unduh"
-        ),
-        DT::DTOutput(ns("tabel_rekap"))
-      )
+      DT::DTOutput(ns("tabel_rekap"))
     })
     
     # Unduh CSV: isinya persis tabel rekap yang sedang tampil (ikut filter)
@@ -280,11 +243,33 @@ dashboard_server <- function(id, data, selected_year) {
       },
       content = function(file) {
         # write_excel_csv: UTF-8 + BOM agar huruf dan angka rapi di Excel
-        readr::write_excel_csv(rekap(), file, na = "")
+        isi <- tryCatch(rekap(), error = function(e) rekap_per_destinasi(NULL))
+        readr::write_excel_csv(isi, file, na = "")
       }
     )
     
+    # Kotak "Cari" ada di toolbar statis (di luar tabel), jadi pencarian
+    # dikirim ke DataTables lewat proxy; jeda 300 ms agar tidak berat.
+    cari_rekap <- shiny::debounce(
+      shiny::reactive({
+        k <- input$cari_rekap
+        if (is.null(k)) "" else k
+      }),
+      300
+    )
+    
+    proxy_rekap <- DT::dataTableProxy("tabel_rekap")
+    
+    shiny::observeEvent(cari_rekap(), {
+      DT::updateSearch(proxy_rekap, keywords = list(global = cari_rekap()))
+    }, ignoreInit = TRUE)
+    
     output$tabel_rekap <- DT::renderDT({
+      
+      # Tabel digambar ulang saat filter berubah: pertahankan kata kunci cari
+      kata_awal <- shiny::isolate(
+        if (is.null(input$cari_rekap)) "" else input$cari_rekap
+      )
       
       tabel_interaktif(
         rekap(),
@@ -294,16 +279,9 @@ dashboard_server <- function(id, data, selected_year) {
           scrollX = TRUE,
           autoWidth = FALSE,
           order = list(list(6, "desc")),
-          dom = '<"dash-tabel-bar"f>t<"dash-tabel-foot"ip>',
-          
-          # Pindahkan tombol Unduh CSV ke bar pencarian (sisi kiri)
-          initComplete = DT::JS(
-            "function(settings) {",
-            "  var w = $(settings.nTableWrapper);",
-            "  var tombol = w.closest('.dash-rekap').find('.dash-rekap-unduh');",
-            "  w.find('.dash-tabel-bar').prepend(tombol);",
-            "}"
-          ),
+          search = list(search = kata_awal),
+          # Tanpa kotak cari bawaan ("f"): pencarian ada di toolbar kartu
+          dom = 't<"kj-tabel-foot"ip>',
           
           columnDefs = list(
             # Kolom No.: tidak bisa diurutkan, diisi ulang sesuai urutan tampil

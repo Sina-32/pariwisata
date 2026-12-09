@@ -1,4 +1,3 @@
-
 # Konfigurasi utama aplikasi
 
 APP_TITLE <- "Analisis Pariwisata"
@@ -62,7 +61,22 @@ PAGINATION_DEFAULT <- list(
   pagingType = "simple_numbers",
   info = TRUE,
   
+  # Tabel dibungkus kotak geser (lihat www/js/tabel.js) supaya header dan
+  # isi bergeser bersama, sedangkan info dan pagination tetap diam.
+  initComplete = DT::JS(
+    "function() {",
+    "  if (window.kjBungkusTabel) window.kjBungkusTabel(this.api().table().node());",
+    "}"
+  ),
+  
   language = list(
+    thousands = ".",
+    decimal = ",",
+    info = "Menampilkan _START_ sampai _END_ dari _TOTAL_ data",
+    infoEmpty = "Tidak ada data",
+    infoFiltered = "(difilter dari _MAX_ data)",
+    emptyTable = "Belum ada data",
+    zeroRecords = "Tidak ada data yang cocok",
     paginate = list(
       previous = "‹",
       'next' = "›"

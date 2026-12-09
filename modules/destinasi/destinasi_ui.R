@@ -111,6 +111,36 @@ destinasi_filter_css <- "
   .kj-filter-bar .kj-filter-kiri { flex-wrap: wrap; }
   .kj-filter-bar .kj-filter-cari { flex: 1 1 100%; }
 }
+.kj-pilih-destinasi {
+  width: 100%;
+  margin-bottom: 16px;
+}
+.kj-pilih-destinasi .shiny-input-container {
+  width: 100% !important;
+  margin: 0;
+}
+.kj-pilih-destinasi label.control-label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #3E1E0C;
+}
+.kj-pilih-destinasi .selectize-input {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 36px 0 14px;
+  font-size: 14px;
+  color: #3E1E0C;
+  border: 1px solid #E5E5E5;
+  border-radius: 10px;
+  box-shadow: none;
+}
+.kj-pilih-destinasi .selectize-input.focus {
+  border-color: #8E5B3A;
+  box-shadow: 0 0 0 3px rgba(169, 130, 98, 0.18);
+}
 "
 
 destinasi_ui <- function(id) {
@@ -244,7 +274,7 @@ destinasi_ui <- function(id) {
       ),
       
       shiny::div(
-        style = "max-width: 650px; width: 100%;",
+        class = "kj-pilih-destinasi",
         shiny::selectInput(
           ns("destination_detail"),
           "Pilih destinasi",
