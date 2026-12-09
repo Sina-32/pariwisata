@@ -80,7 +80,7 @@ pel_grup <- function(data, a, y, g) {
   if (g == "destinasi") {
     t <- dest_year_table(a, y)
     if (nrow(t) == 0L) return(NULL)
-
+    
     t <- t[order(is.na(t$total), -t$total), , drop = FALSE]
     valid_total <- t$total[t$lengkap & !is.na(t$total)]
     semua_lengkap <- all(t$lengkap)
@@ -88,7 +88,7 @@ pel_grup <- function(data, a, y, g) {
     if (semua_lengkap && length(valid_total) > 0L && sum(valid_total) > 0) {
       persen <- 100 * t$total / sum(valid_total)
     }
-
+    
     return(list(
       tabel = tibble::tibble(
         obj = dest_label(t),
@@ -107,10 +107,10 @@ pel_grup <- function(data, a, y, g) {
       )
     ))
   }
-
+  
   k <- pel_kelompok(data, y, g)
   if (is.null(k)) return(NULL)
-
+  
   t <- k$tabel
   t$kategori <- NA_character_
   t$wilayah <- NA_character_
@@ -119,7 +119,7 @@ pel_grup <- function(data, a, y, g) {
     "Lengkap",
     paste0("Sel kosong: ", t$kosong, " (tidak dihitung sebagai nol)")
   )
-
+  
   list(
     tabel = t,
     catatan = paste(
@@ -132,14 +132,14 @@ pel_grup <- function(data, a, y, g) {
 # Indikasi singkat berdasarkan angka tabel (bukan penilaian kelayakan).
 pel_indikasi <- function(t, g) {
   if (nrow(t) == 0L) return(character())
-
+  
   rata <- ifelse(!is.na(t$total) & t$n > 0, t$total / t$n, NA_real_)
   med_n <- if (length(t$n) > 0L) stats::median(t$n, na.rm = TRUE) else NA_real_
   rata_valid <- rata[!is.na(rata) & is.finite(rata)]
   med_rata <- if (length(rata_valid) > 0L) stats::median(rata_valid) else NA_real_
   total_valid <- t$total[!is.na(t$total) & is.finite(t$total)]
   maks <- if (length(total_valid) > 0L) max(total_valid) else NA_real_
-
+  
   vapply(seq_len(nrow(t)), function(i) {
     z <- c(
       if (!is.na(t$growth[i]) && t$growth[i] > 0) "Kunjungan meningkat",
@@ -162,17 +162,17 @@ pel_stats <- function(raw, kolom, obj, exclude = NULL) {
   if (is.null(raw) || nrow(raw) == 0L) {
     return(list(n = 0L, total = NA_real_, mean = NA_real_, kosong = 0L, lengkap = FALSE))
   }
-
+  
   x <- raw[!is.na(raw[[kolom]]) & raw[[kolom]] == obj, , drop = FALSE]
-
+  
   if (!is.null(exclude) && length(exclude) == 1L && !is.na(exclude) && nzchar(exclude)) {
     x <- x[dest_key(x) != exclude, , drop = FALSE]
   }
-
+  
   if (nrow(x) == 0L) {
     return(list(n = 0L, total = NA_real_, mean = NA_real_, kosong = 0L, lengkap = FALSE))
   }
-
+  
   per_destinasi_kategori <- x |>
     dplyr::group_by(.data$destinasi, .data$wilayah, .data$kategori) |>
     dplyr::summarise(
@@ -191,13 +191,13 @@ pel_stats <- function(raw, kolom, obj, exclude = NULL) {
       lengkap = .data$n_baris == 24L & .data$n_kombinasi == 24L &
         .data$n_kosong == 0L & .data$kombinasi_valid
     )
-
+  
   n <- dplyr::n_distinct(paste(x$destinasi, x$wilayah, sep = "|||"))
   lengkap <- nrow(per_destinasi_kategori) > 0L && all(per_destinasi_kategori$lengkap)
   # Total dari sel yang tercatat (sel kosong tidak dianggap nol),
   # sama dengan aturan menu Wilayah dan Kategori Wisata.
   total <- safe_sum(per_destinasi_kategori$total)
-
+  
   list(
     n = n,
     total = total,
@@ -402,7 +402,6 @@ peluang_server <- function(id, data, selected_year) {
         share = "Kontribusi (%)",
         options = list(
           pageLength = 10,
-          scrollX = TRUE,
           ordering = FALSE,
           language = list(zeroRecords = "Tidak ada data")
         )
@@ -669,7 +668,7 @@ peluang_server <- function(id, data, selected_year) {
           ),
           check.names = FALSE
         ),
-        options = list(pageLength = 5, scrollX = TRUE, ordering = FALSE)
+        options = list(pageLength = 5, ordering = FALSE)
       )
     })
     

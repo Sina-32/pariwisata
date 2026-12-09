@@ -24,9 +24,9 @@
 
 normalisasi_data_wilayah <- function(data) {
   if (is.null(data)) return(data)
-
+  
   data <- tibble::as_tibble(data)
-
+  
   if ("wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
     nilai_wilayah <- as.character(data$wilayah)
     nilai_lama <- as.character(data$kapanewon)
@@ -37,11 +37,11 @@ normalisasi_data_wilayah <- function(data) {
   } else if (!"wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
     names(data)[names(data) == "kapanewon"] <- "wilayah"
   }
-
+  
   if (!"wilayah" %in% names(data)) {
     stop("Kolom lokasi tidak ditemukan. Data harus memiliki kolom 'wilayah' atau 'kapanewon'.")
   }
-
+  
   data$wilayah <- trimws(as.character(data$wilayah))
   data
 }
@@ -71,12 +71,12 @@ dest_growth_sebanding <- function(
   lengkap_prev <- rep_len(as.logical(lengkap_lalu), n)
   lengkap_ini[is.na(lengkap_ini)] <- FALSE
   lengkap_prev[is.na(lengkap_prev)] <- FALSE
-
+  
   ok <- !is.na(cakupan) & !is.na(cakupan_lalu) & nzchar(cakupan) &
     lengkap_ini & lengkap_prev & !is.na(total) & !is.na(total_lalu)
   ok[is.na(ok)] <- FALSE
   ok[ok] <- cakupan[ok] == cakupan_lalu[ok]
-
+  
   ifelse(ok, dest_growth(total, total_lalu), NA_real_)
 }
 
@@ -84,7 +84,7 @@ dest_growth_sebanding <- function(
 # Semua catatan dijumlahkan; sel kosong tidak dianggap nol.
 dest_annual <- function(d) {
   d <- normalisasi_data_wilayah(d)
-
+  
   kosong <- tibble::tibble(
     tahun = integer(), destinasi = character(), wilayah = character(),
     kategori = character(), kategori_ganda = logical(),
@@ -92,11 +92,11 @@ dest_annual <- function(d) {
     n_harapan = integer(), cakupan = character(), lengkap = logical(),
     status = character(), key = character()
   )
-
+  
   if (is.null(d) || nrow(d) == 0) return(kosong)
   if ("tahun" %in% names(d)) d <- d[!is.na(d$tahun), , drop = FALSE]
   if (nrow(d) == 0L) return(kosong)
-
+  
   # Duplikasi diperiksa pada satu kombinasi destinasi-kategori-bulan-asal.
   duplikasi <- d |>
     dplyr::count(
@@ -109,7 +109,7 @@ dest_annual <- function(d) {
       n_duplikasi = sum(pmax(.data$n_kunci - 1L, 0L)),
       .groups = "drop"
     )
-
+  
   a <- d |>
     dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
     dplyr::summarise(
@@ -141,24 +141,24 @@ dest_annual <- function(d) {
       duplikasi,
       by = c("tahun", "destinasi", "wilayah")
     )
-
+  
   a$n_duplikasi[is.na(a$n_duplikasi)] <- 0L
   a$kategori <- a$kategori_gabung
   a$kategori_gabung <- NULL
   a$kategori_ganda <- a$n_kategori > 1L
   a$n_harapan <- 24L * pmax(a$n_kategori, 1L)
-
+  
   a$lengkap <- a$n_kosong == 0L &
     a$n_baris == a$n_harapan &
     a$n_kombinasi == a$n_harapan &
     a$n_duplikasi == 0L &
     a$kombinasi_valid
-
+  
   # Total parsial tetap disimpan sebagai angka tercatat, tetapi tidak
   # boleh dipakai untuk ranking, Top 10, atau growth.
   a$total <- ifelse(a$n_duplikasi > 0L, NA_real_, a$total_tercatat)
   a$key <- dest_key(a)
-
+  
   a$status <- vapply(seq_len(nrow(a)), function(i) {
     z <- c(
       if (a$n_kosong[i] > 0L) paste0("Sel kosong: ", a$n_kosong[i]),
@@ -169,7 +169,7 @@ dest_annual <- function(d) {
     )
     if (length(z) == 0L) "Lengkap" else paste(z, collapse = "; ")
   }, character(1))
-
+  
   a$n_kategori <- NULL
   a$total_tercatat <- NULL
   a$n_kombinasi <- NULL
@@ -216,7 +216,7 @@ dest_monthly <- function(raw) {
       !is.na(raw$asal) & raw$asal %in% c("WNI", "WNA")
   ))
   kategori_diharapkan <- unique(stats::na.omit(kategori_raw))
-
+  
   ambil <- function(asal) {
     vapply(1:12, function(b) {
       x <- raw[raw$bulan_num == b & raw$asal == asal, , drop = FALSE]
@@ -230,11 +230,11 @@ dest_monthly <- function(raw) {
       safe_sum(x$jumlah)
     }, numeric(1))
   }
-
+  
   wni <- ambil("WNI")
   wna <- ambil("WNA")
   total <- ifelse(!is.na(wni) & !is.na(wna), wni + wna, NA_real_)
-
+  
   tibble::tibble(
     bulan_num = 1:12,
     bulan = factor(MONTHS_ID, levels = MONTHS_ID),
@@ -314,7 +314,7 @@ tabel_pilih <- function(df, int = character(), pct = character(),
     options = utils::modifyList(
       PAGINATION_DEFAULT,
       utils::modifyList(
-        list(dom = "tip", autoWidth = FALSE, columnDefs = defs),
+        list(dom = 't<"kj-tabel-foot"ip>', autoWidth = FALSE, columnDefs = defs),
         options
       )
     )
@@ -332,16 +332,16 @@ destinasi_server <- function(id, data, selected_year) {
     # Normalisasi lokal: modul Anggota 3 memakai kolom standar "wilayah".
     # Data dari loader lama yang masih bernama "kapanewon" tetap diterima.
     data_wilayah <- shiny::reactive(normalisasi_data_wilayah(data()))
-
+    
     # Kata kunci pada kolom cari tabel ("" bila belum ada)
     kata_cari <- function() {
       k <- input$table_search
       if (is.null(k)) "" else k
     }
-
+    
     # Total tahunan semua destinasi (seluruh tahun)
     annual <- shiny::reactive(dest_annual(data_wilayah()))
-
+    
     # Data mentah tahun terpilih
     selected_data <- shiny::reactive(
       filter_year_data(data_wilayah(), selected_year())
@@ -447,10 +447,10 @@ destinasi_server <- function(id, data, selected_year) {
     output$kartu <- shiny::renderUI({
       d <- summary_tbl()
       if (nrow(d) == 0L) return(NULL)
-
+      
       lengkap <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
       total_lengkap <- if (nrow(lengkap) > 0L) safe_sum(lengkap$total) else NA_real_
-
+      
       kartu_tinggi <- if (nrow(lengkap) == 0L) {
         kartu_angka(
           "Kunjungan tertinggi", "Tidak tersedia",
@@ -463,7 +463,7 @@ destinasi_server <- function(id, data, selected_year) {
           paste(fmt_number(tinggi$total[1]), "kunjungan"), ikon = "arrow-up"
         )
       }
-
+      
       # Nilai terendah hanya dibandingkan pada destinasi dengan cakupan lengkap.
       kartu_rendah <- if (nrow(lengkap) == 0L) {
         kartu_angka(
@@ -487,7 +487,7 @@ destinasi_server <- function(id, data, selected_year) {
           )
         }
       }
-
+      
       shiny::div(
         class = "kj-kartu-baris",
         kartu_angka(
@@ -502,14 +502,14 @@ destinasi_server <- function(id, data, selected_year) {
         kartu_rendah
       )
     })
-
+    
     # Grafik Top 10
     # ----------------------------------------------------------
     
     output$top_plot <- plotly::renderPlotly({
       d <- summary_tbl()
       d <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
-
+      
       if (nrow(d) == 0L) {
         return(grafik_kosong("Data destinasi belum tersedia"))
       }
@@ -560,11 +560,10 @@ destinasi_server <- function(id, data, selected_year) {
         pct = "Perubahan (%)",
         options = list(
           pageLength = 10,
-          scrollX = TRUE,
           # Kotak cari bawaan DT dimatikan (dom tanpa "f"); pencarian
           # memakai kolom cari di bilah filter. Urutan tabel tetap
           # berdasarkan peringkat, jadi tanpa panah urut di header.
-          dom = "tip",
+          dom = 't<"kj-tabel-foot"ip>',
           ordering = FALSE,
           search = list(search = shiny::isolate(kata_cari())),
           language = list(
@@ -759,7 +758,7 @@ destinasi_server <- function(id, data, selected_year) {
       if (nrow(h) < 2L) {
         return(grafik_kosong("Belum tersedia dua tahun dengan data destinasi lengkap"))
       }
-
+      
       grafik_batang_tahunan(h[, c("tahun", "total")], selected_year())
     })
     
