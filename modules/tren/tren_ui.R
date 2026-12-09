@@ -69,15 +69,15 @@ tren_ui <- function(id) {
         )  
       ),
       
-      # Rekomendasi periode kunjungan
+      # Periode ramai dan sepi
       shiny::div(
         class = "kj-panel",
         
-        shiny::h4("Rekomendasi Periode Kunjungan"),
+        shiny::h4("Pola Keramaian Kunjungan"),
         
         shiny::p(
           class = "kj-sub",
-          "Identifikasi periode relatif ramai dan sepi berdasarkan data historis tahun terpilih."
+          "Klasifikasi tingkat kunjungan bulanan berdasarkan data historis tahun terpilih."
         ),
         
         shiny::uiOutput(ns("rekomendasi")),
@@ -85,9 +85,9 @@ tren_ui <- function(id) {
         shiny::p(
           class = "kj-catatan",
           paste(
-            "Klasifikasi menggunakan kuartil jumlah",
-            "kunjungan bulanan, bukan prediksi",
-            "keramaian aktual."
+            "Klasifikasi berdasarkan kuartil jumlah kunjungan bulanan.",
+            "Hasil menggambarkan kondisi historis,",
+            "bukan prediksi keramaian aktual."
           )
         )
       ),
