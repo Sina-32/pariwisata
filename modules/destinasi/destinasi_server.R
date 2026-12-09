@@ -1,465 +1,778 @@
-# Statistik khusus modul destinasi. Identitas: nama + kapanewon.
-# Kombinasi ganda tidak dijumlahkan tanpa konfirmasi sumber.
-dest_cells <- function(d) {
-  grid <- expand.grid(
-    bulan_num = 1:12,
-    asal = c("WNI", "WNA"),
-    stringsAsFactors = FALSE
+# ============================================================
+# ANALISIS DESTINASI - SERVER (Anggota 3)
+#
+# Memakai fungsi global:
+#   helpers.R          : fmt_number, fmt_percent, fmt_perubahan,
+#                        safe_sum, filter_year_data
+#   statistics.R       : calc_descriptive
+#   components.R       : kartu_angka, tabel_kunjungan
+#   visualization.R    : grafik_batang, grafik_kosong, WARNA, ...
+#   tampilan_kunjungan : grafik_garis_bulanan, grafik_batang_asal,
+#                        grafik_batang_tahunan
+#   config.R           : PAGINATION_DEFAULT
+#
+# Identitas destinasi = nama destinasi + wilayah.
+# Modul ini menormalkan kolom lokasi secara lokal agar dapat menerima
+# data lama (kapanewon) maupun data baru (wilayah), tanpa mengubah
+# loader/helper atau modul anggota lain.
+# ============================================================
+
+
+# ------------------------------------------------------------
+# Adapter lokal dan fungsi hitung khusus Anggota 3
+# ------------------------------------------------------------
+
+normalisasi_data_wilayah <- function(data) {
+  if (is.null(data)) return(data)
+
+  data <- tibble::as_tibble(data)
+
+  if ("wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
+    nilai_wilayah <- as.character(data$wilayah)
+    nilai_lama <- as.character(data$kapanewon)
+    wilayah_kosong <- is.na(nilai_wilayah) | trimws(nilai_wilayah) == ""
+    nilai_wilayah[wilayah_kosong] <- nilai_lama[wilayah_kosong]
+    data$wilayah <- nilai_wilayah
+    data$kapanewon <- NULL
+  } else if (!"wilayah" %in% names(data) && "kapanewon" %in% names(data)) {
+    names(data)[names(data) == "kapanewon"] <- "wilayah"
+  }
+
+  if (!"wilayah" %in% names(data)) {
+    stop("Kolom lokasi tidak ditemukan. Data harus memiliki kolom 'wilayah' atau 'kapanewon'.")
+  }
+
+  data$wilayah <- trimws(as.character(data$wilayah))
+  data
+}
+
+# Kunci dan label destinasi.
+dest_key <- function(d) paste(d$destinasi, d$wilayah, sep = "|||")
+
+dest_label <- function(d) paste(d$destinasi, "\u2014", d$wilayah)
+
+# Persentase perubahan; hanya dihitung jika tahun sebelumnya > 0.
+dest_growth <- function(current, previous) {
+  ifelse(
+    !is.na(current) & !is.na(previous) & previous > 0,
+    100 * (current - previous) / previous,
+    NA_real_
+  )
+}
+
+# Perubahan hanya dihitung jika sel data yang tercatat pada dua
+# tahun sama (cakupan sebanding), sesuai ketentuan perhitungan.
+dest_growth_sebanding <- function(
+    total, cakupan, total_lalu, cakupan_lalu,
+    lengkap = TRUE, lengkap_lalu = TRUE
+) {
+  n <- length(total)
+  lengkap_ini <- rep_len(as.logical(lengkap), n)
+  lengkap_prev <- rep_len(as.logical(lengkap_lalu), n)
+  lengkap_ini[is.na(lengkap_ini)] <- FALSE
+  lengkap_prev[is.na(lengkap_prev)] <- FALSE
+
+  ok <- !is.na(cakupan) & !is.na(cakupan_lalu) & nzchar(cakupan) &
+    lengkap_ini & lengkap_prev & !is.na(total) & !is.na(total_lalu)
+  ok[is.na(ok)] <- FALSE
+  ok[ok] <- cakupan[ok] == cakupan_lalu[ok]
+
+  ifelse(ok, dest_growth(total, total_lalu), NA_real_)
+}
+
+# Total tahunan setiap destinasi (tahun + nama + wilayah).
+# Semua catatan dijumlahkan; sel kosong tidak dianggap nol.
+dest_annual <- function(d) {
+  d <- normalisasi_data_wilayah(d)
+
+  kosong <- tibble::tibble(
+    tahun = integer(), destinasi = character(), wilayah = character(),
+    kategori = character(), kategori_ganda = logical(),
+    total = double(), n_baris = integer(), n_kosong = integer(),
+    n_harapan = integer(), cakupan = character(), lengkap = logical(),
+    status = character(), key = character()
   )
 
-  grid$total <- vapply(seq_len(nrow(grid)), function(i) {
-    x <- d$jumlah[which(d$bulan_num == grid$bulan_num[i] & d$asal == grid$asal[i])]
-    if (length(x) == 1L && is.finite(x) && x >= 0) as.numeric(x) else NA_real_
-  }, numeric(1))
+  if (is.null(d) || nrow(d) == 0) return(kosong)
+  if ("tahun" %in% names(d)) d <- d[!is.na(d$tahun), , drop = FALSE]
+  if (nrow(d) == 0L) return(kosong)
 
-  grid
+  # Duplikasi diperiksa pada satu kombinasi destinasi-kategori-bulan-asal.
+  duplikasi <- d |>
+    dplyr::count(
+      .data$tahun, .data$destinasi, .data$wilayah,
+      .data$kategori, .data$bulan_num, .data$asal,
+      name = "n_kunci"
+    ) |>
+    dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
+    dplyr::summarise(
+      n_duplikasi = sum(pmax(.data$n_kunci - 1L, 0L)),
+      .groups = "drop"
+    )
+
+  a <- d |>
+    dplyr::group_by(.data$tahun, .data$destinasi, .data$wilayah) |>
+    dplyr::summarise(
+      kategori_gabung = paste(
+        sort(unique(as.character(.data$kategori[!is.na(.data$kategori)]))),
+        collapse = " / "
+      ),
+      n_kategori = dplyr::n_distinct(.data$kategori[!is.na(.data$kategori)]),
+      total_tercatat = safe_sum(.data$jumlah),
+      n_baris = dplyr::n(),
+      n_kosong = sum(is.na(.data$jumlah)),
+      n_kombinasi = dplyr::n_distinct(paste(
+        .data$kategori, .data$bulan_num, .data$asal, sep = "|||"
+      )),
+      kombinasi_valid = all(
+        !is.na(.data$kategori) &
+          !is.na(.data$bulan_num) & .data$bulan_num %in% 1:12 &
+          !is.na(.data$asal) & .data$asal %in% c("WNI", "WNA")
+      ),
+      cakupan = paste(
+        sort(unique(paste(
+          .data$kategori, .data$bulan_num, .data$asal, sep = "|||"
+        ))),
+        collapse = ";"
+      ),
+      .groups = "drop"
+    ) |>
+    dplyr::left_join(
+      duplikasi,
+      by = c("tahun", "destinasi", "wilayah")
+    )
+
+  a$n_duplikasi[is.na(a$n_duplikasi)] <- 0L
+  a$kategori <- a$kategori_gabung
+  a$kategori_gabung <- NULL
+  a$kategori_ganda <- a$n_kategori > 1L
+  a$n_harapan <- 24L * pmax(a$n_kategori, 1L)
+
+  a$lengkap <- a$n_kosong == 0L &
+    a$n_baris == a$n_harapan &
+    a$n_kombinasi == a$n_harapan &
+    a$n_duplikasi == 0L &
+    a$kombinasi_valid
+
+  # Total parsial tetap disimpan sebagai angka tercatat, tetapi tidak
+  # boleh dipakai untuk ranking, Top 10, atau growth.
+  a$total <- ifelse(a$n_duplikasi > 0L, NA_real_, a$total_tercatat)
+  a$key <- dest_key(a)
+
+  a$status <- vapply(seq_len(nrow(a)), function(i) {
+    z <- c(
+      if (a$n_kosong[i] > 0L) paste0("Sel kosong: ", a$n_kosong[i]),
+      if (a$n_baris[i] < a$n_harapan[i]) "Baris bulan kurang",
+      if (a$n_baris[i] > a$n_harapan[i] || a$n_duplikasi[i] > 0L) "Baris ganda",
+      if (!a$kombinasi_valid[i]) "Kombinasi bulan/asal tidak valid",
+      if (a$kategori_ganda[i]) "Kategori ganda, dijumlahkan"
+    )
+    if (length(z) == 0L) "Lengkap" else paste(z, collapse = "; ")
+  }, character(1))
+
+  a$n_kategori <- NULL
+  a$total_tercatat <- NULL
+  a$n_kombinasi <- NULL
+  a$n_duplikasi <- NULL
+  a$kombinasi_valid <- NULL
+  dplyr::select(a, dplyr::all_of(names(kosong)))
 }
 
-dest_annual <- function(d) {
-  d |>
-    dplyr::group_by(tahun, destinasi, kapanewon) |>
-    dplyr::group_modify(function(x, key) {
-      cells <- dest_cells(x)
-      cats <- sort(unique(as.character(x$kategori[!is.na(x$kategori)])))
-      valid <- nrow(x) == 24L && all(!is.na(cells$total)) && length(cats) == 1L
-      tibble::tibble(
-        kategori = paste(cats, collapse = " / "),
-        total = if (valid) sum(cells$total) else NA_real_,
-        lengkap = valid,
-        status = if (length(cats) != 1L) "Kategori ambigu" else if (valid) "Lengkap" else "Tidak lengkap / ganda"
+# Tabel satu tahun beserta total tahun sebelumnya dan perubahannya.
+dest_year_table <- function(a, y) {
+  now <- a[a$tahun == y, , drop = FALSE]
+  prev <- a[a$tahun == y - 1L, , drop = FALSE]
+  i <- match(now$key, prev$key)
+  
+  now$previous <- prev$total[i]
+  now$growth <- dest_growth_sebanding(
+    now$total, now$cakupan, prev$total[i], prev$cakupan[i],
+    now$lengkap, prev$lengkap[i]
+  )
+  now$ada_sebelumnya <- !is.na(i)
+  now
+}
+
+# Riwayat tahunan satu destinasi (dengan perubahan antar tahun).
+dest_history <- function(a, key) {
+  h <- a[a$key == key, , drop = FALSE]
+  h <- h[order(h$tahun), , drop = FALSE]
+  j <- match(h$tahun - 1L, h$tahun)
+  h$growth <- dest_growth_sebanding(
+    h$total, h$cakupan, h$total[j], h$cakupan[j],
+    h$lengkap, h$lengkap[j]
+  )
+  h
+}
+
+# Data bulanan satu destinasi pada satu tahun: WNI, WNA, dan total.
+dest_monthly <- function(raw) {
+  raw <- normalisasi_data_wilayah(raw)
+  kategori_raw <- as.character(raw$kategori)
+  kategori_valid <- length(kategori_raw) > 0L &&
+    all(!is.na(kategori_raw) & trimws(kategori_raw) != "")
+  struktur_valid <- nrow(raw) > 0L && isTRUE(all(
+    !is.na(raw$bulan_num) & raw$bulan_num %in% 1:12 &
+      !is.na(raw$asal) & raw$asal %in% c("WNI", "WNA")
+  ))
+  kategori_diharapkan <- unique(stats::na.omit(kategori_raw))
+
+  ambil <- function(asal) {
+    vapply(1:12, function(b) {
+      x <- raw[raw$bulan_num == b & raw$asal == asal, , drop = FALSE]
+      if (!kategori_valid || !struktur_valid || length(kategori_diharapkan) == 0L ||
+          nrow(x) != length(kategori_diharapkan) ||
+          anyNA(x$jumlah) ||
+          anyDuplicated(as.character(x$kategori)) ||
+          !setequal(as.character(x$kategori), kategori_diharapkan)) {
+        return(NA_real_)
+      }
+      safe_sum(x$jumlah)
+    }, numeric(1))
+  }
+
+  wni <- ambil("WNI")
+  wna <- ambil("WNA")
+  total <- ifelse(!is.na(wni) & !is.na(wna), wni + wna, NA_real_)
+
+  tibble::tibble(
+    bulan_num = 1:12,
+    bulan = factor(MONTHS_ID, levels = MONTHS_ID),
+    wni = wni,
+    wna = wna,
+    total = total,
+    status = ifelse(
+      !is.na(wni) & !is.na(wna), "Lengkap",
+      ifelse(!is.na(wni), "WNA kosong",
+             ifelse(!is.na(wna), "WNI kosong", "Tidak lengkap"))
+    )
+  )
+}
+
+# Bulan tertinggi / terendah (dengan penanganan nilai sama).
+dest_bulan_ekstrem <- function(m, fungsi) {
+  v <- m[!is.na(m$total), , drop = FALSE]
+  
+  if (nrow(v) == 0L) {
+    return(list(nilai = "Tidak tersedia", catatan = NULL))
+  }
+  
+  target <- fungsi(v$total)
+  nama <- unname(MONTH_LABELS[as.character(v$bulan[v$total == target])])
+  isi <- paste(fmt_number(target), "kunjungan")
+  
+  if (length(nama) == 1L) {
+    list(nilai = nama, catatan = isi)
+  } else {
+    list(
+      nilai = paste(length(nama), "bulan"),
+      catatan = paste0(paste(nama, collapse = ", "), " (masing-masing ", isi, ")")
+    )
+  }
+}
+
+# Tabel DataTables dengan pilihan satu baris. Mengikuti gaya global:
+# class "kj-tabel" dan PAGINATION_DEFAULT dari config.R.
+# Kolom angka dikirim sebagai angka (agar urutan benar) dan diformat
+# di browser dengan format Indonesia.
+tabel_pilih <- function(df, int = character(), pct = character(),
+                        share = character(), options = list()) {
+  
+  idx <- function(kolom) which(names(df) %in% kolom) - 1L
+  
+  render_int <- DT::JS(paste0(
+    "function(data, type, row, meta) {",
+    "if (type !== 'display') return data;",
+    "if (data === null || data === '') return '\u2014';",
+    "var n = Number(data); if (!Number.isFinite(n)) return '\u2014';",
+    "return n.toLocaleString('id-ID', {maximumFractionDigits: 0});}"
+  ))
+  
+  render_pct <- function(bertanda) {
+    DT::JS(paste0(
+      "function(data, type, row, meta) {",
+      "if (type !== 'display') return data;",
+      "if (data === null || data === '') return '\u2014';",
+      "var n = Number(data); if (!Number.isFinite(n)) return '\u2014';",
+      "var t = n.toLocaleString('id-ID', ",
+      "{minimumFractionDigits: 2, maximumFractionDigits: 2});",
+      if (bertanda) "return (n > 0 ? '+' : '') + t + '%';" else "return t + '%';",
+      "}"
+    ))
+  }
+  
+  defs <- list()
+  if (length(idx(int))) defs <- c(defs, list(list(targets = idx(int), render = render_int)))
+  if (length(idx(pct))) defs <- c(defs, list(list(targets = idx(pct), render = render_pct(TRUE))))
+  if (length(idx(share))) defs <- c(defs, list(list(targets = idx(share), render = render_pct(FALSE))))
+  
+  DT::datatable(
+    df,
+    rownames = FALSE,
+    class = "kj-tabel",
+    selection = "single",
+    options = utils::modifyList(
+      PAGINATION_DEFAULT,
+      utils::modifyList(
+        list(dom = "tip", autoWidth = FALSE, columnDefs = defs),
+        options
       )
-    }) |>
-    dplyr::ungroup()
+    )
+  )
 }
 
-dest_growth <- function(current, previous) {
-  ifelse(!is.na(current) & !is.na(previous) & previous > 0,
-         100 * (current - previous) / previous, NA_real_)
-}
+
+# ------------------------------------------------------------
+# Server
+# ------------------------------------------------------------
 
 destinasi_server <- function(id, data, selected_year) {
   shiny::moduleServer(id, function(input, output, session) {
+    
+    # Normalisasi lokal: modul Anggota 3 memakai kolom standar "wilayah".
+    # Data dari loader lama yang masih bernama "kapanewon" tetap diterima.
+    data_wilayah <- shiny::reactive(normalisasi_data_wilayah(data()))
 
-    annual <- shiny::reactive(dest_annual(data()))
-    selected_data <- shiny::reactive(filter_year_data(data(), selected_year()))
+    # Total tahunan semua destinasi (seluruh tahun)
+    annual <- shiny::reactive(dest_annual(data_wilayah()))
 
-    fmt_growth <- function(x) {
-      ifelse(
-        is.na(x),
-        "—",
-        paste0(
-          ifelse(x > 0, "+", ""),
-          scales::label_number(accuracy = 0.01, big.mark = ".", decimal.mark = ",")(x),
-          "%"
-        )
-      )
-    }
-
+    # Data mentah tahun terpilih
+    selected_data <- shiny::reactive(
+      filter_year_data(data_wilayah(), selected_year())
+    )
+    
+    tahun_ok <- shiny::reactive({
+      y <- selected_year()
+      shiny::req(length(y) == 1L, !is.na(y))
+      as.integer(y)
+    })
+    
     short_labels <- function(x, max_n = 3) {
       x <- unique(stats::na.omit(as.character(x)))
       if (length(x) <= max_n) return(x)
       c(x[seq_len(max_n)], paste0("+", length(x) - max_n, " lainnya"))
     }
-
-    month_value_subtitle <- function(months, number_value = NULL) {
-      months <- unique(stats::na.omit(as.character(months)))
-      if (!length(months)) {
-        return(list(value = "—", subtitle = if (is.null(number_value)) NULL else fmt_number(number_value)))
-      }
-      if (length(months) == 1L) {
-        return(list(value = months[1], subtitle = if (is.null(number_value)) NULL else fmt_number(number_value)))
-      }
-      list(
-        value = paste(length(months), "bulan"),
-        subtitle = paste(months, collapse = ", ")
-      )
-    }
-
-    card <- function(label, value, subtitle = NULL, extra_class = "") {
-      shiny::column(
-        4,
-        shiny::div(
-          class = paste("stat-card", extra_class),
-          shiny::div(class = "stat-label", label),
-          shiny::div(class = "stat-value", value),
-          shiny::div(class = "stat-subtitle", subtitle)
-        )
-      )
-    }
-
-    empty_plot <- function(msg) {
-      ggplot2::ggplot() +
-        ggplot2::labs(title = msg) +
-        base_plot_theme()
-    }
-
+    
+    
+    # ----------------------------------------------------------
+    # Pilihan filter
+    # ----------------------------------------------------------
+    
     shiny::observeEvent(selected_data(), {
       d <- selected_data()
-      for (pair in list(c("category_filter", "kategori"), c("area_filter", "kapanewon"))) {
-        choices <- c("Semua", sort(unique(stats::na.omit(as.character(d[[pair[2]]])))))
-        old <- shiny::isolate(input[[pair[1]]])
+      
+      for (pair in list(
+        c("category_filter", "kategori"),
+        c("area_filter", "wilayah")
+      )) {
+        pilihan <- c(
+          "Semua",
+          sort(unique(stats::na.omit(as.character(d[[pair[2]]]))))
+        )
+        lama <- shiny::isolate(input[[pair[1]]])
+        
         shiny::updateSelectInput(
-          session, pair[1],
-          choices = choices,
-          selected = if (length(old) && old %in% choices) old else "Semua"
+          session,
+          pair[1],
+          choices = pilihan,
+          selected = if (length(lama) && lama %in% pilihan) lama else "Semua"
         )
       }
     })
-
-    summary <- shiny::reactive({
-      a <- annual()
-      y <- selected_year()
-      shiny::req(length(y) == 1L, !is.na(y))
-
-      d <- a |>
-        dplyr::filter(tahun == y)
-
-      prev <- a |>
-        dplyr::filter(tahun == y - 1L) |>
-        dplyr::select(destinasi, kapanewon, previous = total)
-
-      d <- dplyr::left_join(d, prev, by = c("destinasi", "kapanewon"))
-      d$growth <- dest_growth(d$total, d$previous)
-
+    
+    
+    # ----------------------------------------------------------
+    # Tabel perbandingan destinasi (tahun terpilih + filter)
+    # ----------------------------------------------------------
+    
+    summary_tbl <- shiny::reactive({
+      y <- tahun_ok()
+      d <- dest_year_table(annual(), y)
+      raw <- selected_data()
+      
       if (length(input$category_filter) && input$category_filter != "Semua") {
-        keys <- selected_data() |>
-          dplyr::filter(kategori == input$category_filter) |>
-          dplyr::distinct(destinasi, kapanewon)
-        d <- dplyr::semi_join(d, keys, by = c("destinasi", "kapanewon"))
+        keys <- unique(dest_key(raw[raw$kategori %in% input$category_filter, ]))
+        d <- d[d$key %in% keys, , drop = FALSE]
       }
-
+      
       if (length(input$area_filter) && input$area_filter != "Semua") {
-        d <- d |>
-          dplyr::filter(kapanewon == input$area_filter)
+        d <- d[d$wilayah == input$area_filter, , drop = FALSE]
       }
-
-      d$rank <- dplyr::min_rank(dplyr::desc(d$total))
-      d$id <- paste(d$destinasi, d$kapanewon, sep = "|||")
-      d$label <- paste(d$destinasi, "—", d$kapanewon)
-      d |>
-        dplyr::arrange(is.na(rank), rank, destinasi, kapanewon)
+      
+      d$rank <- NA_integer_
+      idx_lengkap <- which(d$lengkap & !is.na(d$total))
+      if (length(idx_lengkap) > 0L) {
+        d$rank[idx_lengkap] <- dplyr::min_rank(dplyr::desc(d$total[idx_lengkap]))
+      }
+      d$label <- dest_label(d)
+      d[order(is.na(d$rank), d$rank, d$destinasi, d$wilayah), , drop = FALSE]
     })
-
-    shiny::observeEvent(summary(), {
-      d <- summary()
-      old <- shiny::isolate(input$destination_detail)
+    
+    shiny::observeEvent(summary_tbl(), {
+      d <- summary_tbl()
+      lama <- shiny::isolate(input$destination_detail)
+      
       shiny::updateSelectInput(
         session,
         "destination_detail",
-        choices = stats::setNames(d$id, d$label),
-        selected = if (length(old) && old %in% d$id) old else utils::head(d$id, 1)
+        choices = stats::setNames(d$key, d$label),
+        selected = if (length(lama) && lama %in% d$key) lama else utils::head(d$key, 1)
       )
     })
-
+    
     output$overview <- shiny::renderText({
-      d <- summary()
-      paste0(nrow(d), " destinasi | ", sum(d$lengkap), " lengkap | ", sum(!d$lengkap), " belum dapat diperingkat")
-    })
-
-    output$top_plot <- shiny::renderPlot({
-      all_complete <- summary() |>
-        dplyr::filter(lengkap)
-      d <- all_complete |>
-        utils::head(10)
-
-      if (!nrow(d)) return(empty_plot("Tidak ada data lengkap"))
-
-      total_all <- sum(all_complete$total, na.rm = TRUE)
-      d$share <- if (is.finite(total_all) && total_all > 0) d$total / total_all else NA_real_
-      d$label <- factor(d$label, levels = rev(d$label))
-      d$label_text <- paste0(
-        scales::label_number(big.mark = ".", decimal.mark = ",")(d$total),
-        " • ",
-        scales::label_percent(accuracy = 0.1, decimal.mark = ",")(d$share)
+      d <- summary_tbl()
+      paste0(
+        fmt_number(nrow(d)), " destinasi | ",
+        fmt_number(sum(d$lengkap)), " dengan data lengkap | ",
+        fmt_number(sum(!d$lengkap)), " dengan sel kosong atau baris tidak lengkap"
       )
-
-      ggplot2::ggplot(d, ggplot2::aes(label, total)) +
-        ggplot2::geom_col(fill = "#795548", width = 0.68) +
-        ggplot2::geom_text(
-          ggplot2::aes(label = label_text),
-          hjust = -0.05,
-          size = 3.2,
-          color = "#49382B"
-        ) +
-        ggplot2::coord_flip(clip = "off") +
-        ggplot2::scale_y_continuous(
-          labels = scales::label_number(big.mark = ".", decimal.mark = ","),
-          expand = ggplot2::expansion(mult = c(0, 0.22))
-        ) +
-        ggplot2::labs(x = NULL, y = "Jumlah kunjungan") +
-        base_plot_theme()
     })
+    
+    
+    # ----------------------------------------------------------
+    # Kartu ringkasan
+    # ----------------------------------------------------------
+    
+    output$kartu <- shiny::renderUI({
+      d <- summary_tbl()
+      if (nrow(d) == 0L) return(NULL)
 
-    output$lowest_destination <- shiny::renderUI({
-      d <- summary() |>
-        dplyr::filter(lengkap)
-      if (!nrow(d)) return(shiny::p("Tidak ada data lengkap."))
+      lengkap <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
+      total_lengkap <- if (nrow(lengkap) > 0L) safe_sum(lengkap$total) else NA_real_
 
-      low <- d[d$total == min(d$total), , drop = FALSE]
-      names_short <- short_labels(low$label, max_n = 3)
-
-      shiny::tagList(
-        shiny::div(class = "lowest-value", fmt_number(low$total[1])),
-        shiny::div(class = "lowest-meta", paste(nrow(low), "destinasi memiliki nilai terendah")),
-        shiny::div(class = "lowest-names", paste(names_short, collapse = " • ")),
-        shiny::div(
-          class = "dest-note",
-          "Hanya menghitung destinasi dengan data tahunan lengkap."
+      kartu_tinggi <- if (nrow(lengkap) == 0L) {
+        kartu_angka(
+          "Kunjungan tertinggi", "Tidak tersedia",
+          "Belum ada destinasi dengan data lengkap", ikon = "arrow-up"
         )
+      } else {
+        tinggi <- lengkap[which.max(lengkap$total), , drop = FALSE]
+        kartu_angka(
+          "Kunjungan tertinggi", tinggi$destinasi[1],
+          paste(fmt_number(tinggi$total[1]), "kunjungan"), ikon = "arrow-up"
+        )
+      }
+
+      # Nilai terendah hanya dibandingkan pada destinasi dengan cakupan lengkap.
+      kartu_rendah <- if (nrow(lengkap) == 0L) {
+        kartu_angka(
+          "Kunjungan terendah", "Tidak tersedia",
+          "Belum ada destinasi dengan data lengkap", ikon = "arrow-down"
+        )
+      } else {
+        rendah <- lengkap[lengkap$total == min(lengkap$total), , drop = FALSE]
+        if (nrow(rendah) == 1L) {
+          kartu_angka(
+            "Kunjungan terendah", rendah$destinasi[1],
+            paste(fmt_number(rendah$total[1]), "kunjungan"), ikon = "arrow-down"
+          )
+        } else {
+          kartu_angka(
+            "Kunjungan terendah", paste(nrow(rendah), "destinasi"),
+            paste0(
+              fmt_number(rendah$total[1]), " kunjungan: ",
+              paste(short_labels(rendah$destinasi), collapse = ", ")
+            ), ikon = "arrow-down"
+          )
+        }
+      }
+
+      shiny::div(
+        class = "kj-kartu-baris",
+        kartu_angka(
+          "Destinasi tercatat", fmt_number(nrow(d)),
+          paste(sum(d$lengkap), "dengan data lengkap"), ikon = "map-marker-alt"
+        ),
+        kartu_angka(
+          "Total kunjungan (data lengkap)", fmt_number(total_lengkap),
+          "Hanya destinasi dengan data lengkap pada filter aktif", ikon = "users"
+        ),
+        kartu_tinggi,
+        kartu_rendah
       )
     })
 
+    # Grafik Top 10
+    # ----------------------------------------------------------
+    
+    output$top_plot <- plotly::renderPlotly({
+      d <- summary_tbl()
+      d <- d[d$lengkap & !is.na(d$total), , drop = FALSE]
+
+      if (nrow(d) == 0L) {
+        return(grafik_kosong("Data destinasi belum tersedia"))
+      }
+      
+      semua <- sum(d$total)
+      top <- utils::head(d[order(-d$total), , drop = FALSE], 10)
+      
+      kontribusi <- if (semua > 0) 100 * top$total / semua else rep(NA_real_, nrow(top))
+      
+      grafik_batang(
+        label = factor(top$label, levels = rev(top$label)),
+        total = top$total,
+        mendatar = TRUE,
+        hovertext = paste0(
+          top$label, "<br>",
+          angka_id(top$total), " kunjungan",
+          ifelse(is.na(kontribusi), "", paste0("<br>", fmt_percent(kontribusi, 2), " dari total"))
+        ),
+        yaxis = list(automargin = TRUE)
+      )
+    })
+    
+    
+    # ----------------------------------------------------------
+    # Tabel perbandingan
+    # ----------------------------------------------------------
+    
     output$destination_table <- DT::renderDT({
-      d <- summary()
+      d <- summary_tbl()
+      
       t <- data.frame(
-        Peringkat = ifelse(is.na(d$rank), "—", as.character(d$rank)),
+        Peringkat = d$rank,
         Destinasi = d$destinasi,
         Kategori = d$kategori,
-        Kapanewon = d$kapanewon,
-        `Total Kunjungan` = ifelse(is.na(d$total), "—", scales::label_number(big.mark = ".", decimal.mark = ",")(d$total)),
-        `Growth (%)` = fmt_growth(d$growth),
+        Wilayah = d$wilayah,
+        `Jumlah tercatat` = d$total,
+        `Perubahan (%)` = d$growth,
         Status = d$status,
         check.names = FALSE
       )
-
-      DT::datatable(
+      
+      # Kolom perubahan hanya tampil jika ada tahun yang sebanding
+      if (all(is.na(t[["Perubahan (%)"]]))) t[["Perubahan (%)"]] <- NULL
+      
+      tabel_pilih(
         t,
-        rownames = FALSE,
-        selection = "single",
-        class = "display compact stripe hover",
+        int = c("Peringkat", "Jumlah tercatat"),
+        pct = "Perubahan (%)",
         options = list(
           pageLength = 10,
-          pagingType = "simple_numbers",
           scrollX = TRUE,
-          autoWidth = TRUE,
-          order = list(list(0, "asc")),
+          dom = "ftip",
+          order = list(),
           language = list(
-            search = "Cari:",
-            zeroRecords = "Tidak ada destinasi",
-            lengthMenu = "Tampilkan _MENU_ data"
+            search = "Cari destinasi:",
+            zeroRecords = "Tidak ada destinasi yang cocok"
           )
         )
       )
     })
-
+    
+    # Klik baris tabel membuka detail destinasi
     shiny::observeEvent(input$destination_table_rows_selected, {
       i <- input$destination_table_rows_selected
-      d <- summary()
+      d <- summary_tbl()
+      
       if (length(i) == 1L && i <= nrow(d)) {
-        shiny::updateSelectInput(session, "destination_detail", selected = d$id[i])
+        shiny::updateSelectInput(session, "destination_detail", selected = d$key[i])
       }
     })
-
+    
+    
+    # ----------------------------------------------------------
+    # Detail destinasi terpilih
+    # ----------------------------------------------------------
+    
     selected <- shiny::reactive({
-      d <- summary()
-      if (!length(input$destination_detail)) return(d[0, ])
-      d[d$id == input$destination_detail, , drop = FALSE]
+      d <- summary_tbl()
+      kunci <- input$destination_detail
+      if (!length(kunci) || !nzchar(kunci)) return(d[0, , drop = FALSE])
+      d[d$key == kunci, , drop = FALSE]
     })
-
+    
     detail_data <- shiny::reactive({
       s <- selected()
       d <- selected_data()
-      if (!nrow(s)) return(d[0, ])
-      d |>
-        dplyr::filter(destinasi == s$destinasi[1], kapanewon == s$kapanewon[1])
+      if (nrow(s) == 0L) return(d[0, , drop = FALSE])
+      d[dest_key(d) == s$key[1], , drop = FALSE]
     })
-
-    cells <- shiny::reactive(dest_cells(detail_data()))
-
-    monthly <- shiny::reactive({
-      d <- cells()
-      wni <- d$total[d$asal == "WNI"]
-      wna <- d$total[d$asal == "WNA"]
-      tibble::tibble(
-        bulan_num = 1:12,
-        bulan = factor(MONTHS_ID, levels = MONTHS_ID),
-        wni = wni,
-        wna = wna,
-        total = ifelse(is.na(wni) | is.na(wna), NA_real_, wni + wna)
-      )
-    })
-
-    output$detail_stats <- shiny::renderUI({
+    
+    monthly <- shiny::reactive(dest_monthly(detail_data()))
+    
+    history <- shiny::reactive({
       s <- selected()
-      if (!nrow(s)) return(shiny::p("Pilih destinasi."))
-
+      if (nrow(s) == 0L) return(annual()[0, , drop = FALSE])
+      dest_history(annual(), s$key[1])
+    })
+    
+    output$detail_cards <- shiny::renderUI({
+      s <- selected()
+      
+      if (nrow(s) == 0L) {
+        return(shiny::p(class = "kj-catatan", "Pilih destinasi untuk melihat detail."))
+      }
+      
       m <- monthly()
-      valid <- m[!is.na(m$total), , drop = FALSE]
-      st <- calc_descriptive(valid$total)
-
-      high_months <- if (nrow(valid)) {
-        unname(MONTH_LABELS[as.character(valid$bulan[valid$total == max(valid$total)])])
-      } else character()
-      low_months <- if (nrow(valid)) {
-        unname(MONTH_LABELS[as.character(valid$bulan[valid$total == min(valid$total)])])
-      } else character()
-
-      high_display <- month_value_subtitle(high_months, if (nrow(valid)) max(valid$total) else NULL)
-      low_display <- month_value_subtitle(low_months, if (nrow(valid)) min(valid$total) else NULL)
-
-      shiny::tagList(
-        shiny::fluidRow(
-          class = "dest-stats-row",
-          card("Total tahunan", ifelse(is.na(s$total), "—", fmt_number(s$total))),
-          card("Mean bulanan", ifelse(is.na(st$mean), "—", fmt_number(st$mean, 1))),
-          card("Median bulanan", ifelse(is.na(st$median), "—", fmt_number(st$median, 1))),
-          card("Standar deviasi", ifelse(is.na(st$sd), "—", fmt_number(st$sd, 1))),
-          card("Bulan tertinggi", high_display$value, high_display$subtitle, "is-text is-compact"),
-          card("Bulan terendah", low_display$value, low_display$subtitle, "is-text is-compact"),
-          card("Growth tahunan", fmt_growth(s$growth), paste("vs", s$tahun - 1), "is-compact"),
-          card("Bulan lengkap", paste0(nrow(valid), "/12"), NULL, "is-compact"),
-          card("Jumlah bulan dianalisis", as.character(st$n), NULL, "is-compact")
+      st <- calc_descriptive(m$total)
+      tinggi <- dest_bulan_ekstrem(m, max)
+      rendah <- dest_bulan_ekstrem(m, min)
+      
+      growth_nilai <- if (!is.na(s$growth[1])) {
+        fmt_perubahan(s$growth[1])
+      } else {
+        "Tidak tersedia"
+      }
+      
+      growth_catatan <- if (!is.na(s$growth[1])) {
+        paste("Dibanding", s$tahun[1] - 1L)
+      } else if (!isTRUE(s$ada_sebelumnya[1])) {
+        "Data tahun sebelumnya tidak tersedia"
+      } else if (is.na(s$previous[1]) || s$previous[1] <= 0) {
+        "Total tahun sebelumnya nol atau kosong"
+      } else {
+        "Cakupan data berbeda dengan tahun sebelumnya"
+      }
+      
+      shiny::div(
+        class = "kj-kartu-baris",
+        style = "margin-top: 8px;",
+        
+        kartu_angka(
+          "Total kunjungan",
+          if (isTRUE(s$lengkap[1])) fmt_number(s$total[1]) else "Tidak tersedia",
+          if (isTRUE(s$lengkap[1])) paste("Tahun", s$tahun[1]) else paste("Data belum lengkap:", s$status[1]),
+          ikon = "users"
         ),
-        shiny::div(
-          class = "dest-note",
-          "Statistik bulanan dihitung dari bulan yang memiliki data WNI dan WNA valid."
+        
+        kartu_angka(
+          "Rata-rata bulanan", fmt_number(st$mean),
+          paste("Dari", st$n, "bulan tercatat"), ikon = "chart-bar"
+        ),
+        
+        kartu_angka(
+          "Median bulanan", fmt_number(st$median, digits = 1),
+          "Nilai tengah kunjungan bulanan", ikon = "chart-line"
+        ),
+        
+        kartu_angka(
+          "Standar deviasi", fmt_number(st$sd, digits = 1),
+          "Variasi kunjungan antarbulan", ikon = "chart-bar"
+        ),
+        
+        kartu_angka("Bulan tertinggi", tinggi$nilai, tinggi$catatan, ikon = "arrow-up"),
+        
+        kartu_angka("Bulan terendah", rendah$nilai, rendah$catatan, ikon = "arrow-down"),
+        
+        kartu_angka("Perubahan tahunan", growth_nilai, growth_catatan, ikon = "chart-line"),
+        
+        kartu_angka(
+          "Bulan lengkap", paste0(sum(m$status == "Lengkap"), "/12"),
+          s$status[1], ikon = "map-marker-alt"
         )
       )
     })
-
-    output$detail_plot <- shiny::renderPlot({
-      m <- monthly()
-      if (all(is.na(m$total))) return(empty_plot("Tidak ada bulan lengkap"))
-      plot_monthly_trend(m, "Kunjungan bulanan (bulan lengkap)")
-    })
-
-    output$detail_origin_plot <- shiny::renderPlot({
-      d <- cells()
-      if (all(is.na(d$total))) return(empty_plot("Data WNI/WNA tidak tersedia"))
-      ggplot2::ggplot(d, ggplot2::aes(bulan_num, total, fill = asal)) +
-        ggplot2::geom_col(position = "dodge", na.rm = TRUE) +
-        ggplot2::scale_x_continuous(breaks = 1:12, labels = MONTHS_ID) +
-        ggplot2::scale_fill_manual(values = c(WNI = "#795548", WNA = "#C9A66B")) +
-        ggplot2::scale_y_continuous(labels = scales::label_number(big.mark = ".", decimal.mark = ",")) +
-        ggplot2::labs(x = NULL, y = "Kunjungan", fill = "Asal") +
-        base_plot_theme()
-    })
-
-    output$origin_summary <- shiny::renderText({
-      m <- monthly()
-      m <- m[!is.na(m$total), , drop = FALSE]
-      if (!nrow(m)) return("Komposisi tidak tersedia.")
-
-      a <- sum(m$wni)
-      b <- sum(m$wna)
-      total_ab <- a + b
-      p_wni <- if (total_ab > 0) a / total_ab else NA_real_
-      p_wna <- if (total_ab > 0) b / total_ab else NA_real_
-
-      paste0(
-        nrow(m), " bulan lengkap · WNI ", fmt_number(a),
-        " (", scales::label_percent(accuracy = 0.01, decimal.mark = ",")(p_wni), ")",
-        " · WNA ", fmt_number(b),
-        " (", scales::label_percent(accuracy = 0.01, decimal.mark = ",")(p_wna), ")"
-      )
-    })
-
-    history <- shiny::reactive({
-      s <- selected()
-      a <- annual()
-      if (!nrow(s)) return(a[0, ])
-      a |>
-        dplyr::filter(destinasi == s$destinasi[1], kapanewon == s$kapanewon[1]) |>
-        dplyr::arrange(tahun)
-    })
-
-    output$annual_display <- shiny::renderUI({
-      d <- history()
-      if (!nrow(d)) return(shiny::p("Pilih destinasi."))
-
-      valid <- d[!is.na(d$total), , drop = FALSE]
-      if (nrow(valid) < 2L) {
-        if (nrow(valid) == 1L) {
-          return(
-            shiny::div(
-              class = "dest-note",
-              shiny::div(style = "font-weight:600;", paste("Total kunjungan", valid$tahun[1])),
-              shiny::div(style = "font-size:26px;font-weight:700;margin:6px 0;", fmt_number(valid$total[1])),
-              shiny::p("Baru ada satu tahun lengkap, jadi growth belum dapat dibandingkan.", style = "margin:0;")
-            )
-          )
-        }
-        return(shiny::div(class = "dest-note", "Belum ada total tahunan lengkap yang dapat dibandingkan."))
-      }
-
-      shiny::plotOutput(session$ns("annual_plot"), height = "280px")
-    })
-
-    output$annual_plot <- shiny::renderPlot({
-      d <- history()
-      shiny::req(sum(!is.na(d$total)) >= 2L)
-
-      ggplot2::ggplot(d, ggplot2::aes(factor(tahun), total)) +
-        ggplot2::geom_col(fill = "#795548", width = 0.45, na.rm = TRUE) +
-        ggplot2::geom_text(
-          ggplot2::aes(label = ifelse(is.na(total), "", scales::label_number(big.mark = ".", decimal.mark = ",")(total))),
-          vjust = -0.45,
-          size = 3.4,
-          na.rm = TRUE
-        ) +
-        ggplot2::scale_x_discrete(drop = FALSE) +
-        ggplot2::scale_y_continuous(
-          labels = scales::label_number(big.mark = ".", decimal.mark = ","),
-          expand = ggplot2::expansion(mult = c(0, 0.15))
-        ) +
-        ggplot2::labs(x = NULL, y = "Kunjungan") +
-        base_plot_theme()
-    })
-
-    output$annual_table <- DT::renderDT({
-      d <- history()
-      prev <- d$total[match(d$tahun - 1, d$tahun)]
-      growth <- dest_growth(d$total, prev)
-      t <- data.frame(
-        Tahun = d$tahun,
-        Kategori = d$kategori,
-        `Total Kunjungan` = ifelse(is.na(d$total), "—", scales::label_number(big.mark = ".", decimal.mark = ",")(d$total)),
-        `Growth (%)` = fmt_growth(growth),
-        Status = d$status,
-        check.names = FALSE
-      )
-      DT::datatable(
-        t,
-        rownames = FALSE,
-        selection = "none",
-        filter = "none",
-        class = "compact stripe",
-        options = list(dom = "t", ordering = FALSE, scrollX = TRUE)
-      )
-    })
-
-    output$detail_table <- DT::renderDT({
-      m <- monthly()
-      t <- data.frame(
-        Bulan = as.character(m$bulan),
-        WNI = m$wni,
-        WNA = m$wna,
-        Total = m$total,
-        Status = ifelse(is.na(m$total), "Tidak lengkap", "Lengkap")
-      )
-      DT::datatable(
-        t,
-        rownames = FALSE,
-        options = list(dom = "t", ordering = FALSE)
-      ) |>
-        DT::formatRound(c("WNI", "WNA", "Total"), 0, mark = ".", dec.mark = ",")
-    })
-
+    
     output$detail_note <- shiny::renderText({
       s <- selected()
-      if (!nrow(s)) return("Pilih destinasi.")
+      if (nrow(s) == 0L) return("")
+      
       paste0(
-        "Status data: ", s$status,
-        ". Nilai kosong tidak dianggap nol. Growth hanya dihitung jika tahun sebelumnya lengkap dan totalnya positif."
+        "Total bulanan adalah penjumlahan WNI dan WNA pada bulan yang keduanya lengkap. ",
+        "Statistik bulanan menggunakan bulan dengan total lengkap. Sel kosong tidak dianggap nol. ",
+        "Perubahan tahunan hanya dihitung jika kedua tahun lengkap dan cakupan datanya sama."
       )
     })
-
-    output$quality_note <- shiny::renderText({
-      d <- summary()
+    
+    output$detail_plot <- plotly::renderPlotly({
+      m <- monthly()
+      
+      if (all(is.na(m$total))) {
+        return(grafik_kosong("Data bulanan destinasi belum tersedia"))
+      }
+      
+      grafik_garis_bulanan(m)
+    })
+    
+    output$detail_table <- shiny::renderUI({
+      m <- monthly()
+      
+      fmt <- function(x) vapply(x, fmt_number, character(1))
+      
+      tabel_kunjungan(data.frame(
+        Bulan = unname(MONTH_LABELS[as.character(m$bulan)]),
+        WNI = fmt(m$wni),
+        WNA = fmt(m$wna),
+        Total = fmt(m$total),
+        Status = m$status,
+        check.names = FALSE
+      ))
+    })
+    
+    output$detail_origin_plot <- plotly::renderPlotly({
+      m <- monthly()
+      
+      if (all(is.na(c(m$wni, m$wna)))) {
+        return(grafik_kosong("Data WNI dan WNA belum tersedia"))
+      }
+      
+      grafik_batang_asal(data.frame(
+        bulan_num = rep(1:12, 2),
+        asal = rep(c("WNI", "WNA"), each = 12),
+        total = c(m$wni, m$wna)
+      ))
+    })
+    
+    output$origin_summary <- shiny::renderText({
+      m <- monthly()
+      
+      wni <- sum(m$wni, na.rm = TRUE)
+      wna <- sum(m$wna, na.rm = TRUE)
+      semua <- wni + wna
+      
+      if (anyNA(m$wni) || anyNA(m$wna) || semua <= 0) {
+        return("Komposisi WNI dan WNA tidak dapat diringkas karena ada bulan yang belum lengkap.")
+      }
+      
       paste0(
-        nrow(d), " destinasi pada filter aktif; ",
-        sum(!d$lengkap), " di antaranya belum lengkap atau ambigu. ",
-        "Peringkat hanya memakai total tahunan lengkap."
+        "WNI ", fmt_number(wni), " (", fmt_percent(100 * wni / semua, 2), ")",
+        " \u00b7 WNA ", fmt_number(wna), " (", fmt_percent(100 * wna / semua, 2), ")"
+      )
+    })
+    
+    output$annual_plot <- plotly::renderPlotly({
+      h <- history()
+      
+      h <- h[h$lengkap & !is.na(h$total), , drop = FALSE]
+      if (nrow(h) < 2L) {
+        return(grafik_kosong("Belum tersedia dua tahun dengan data destinasi lengkap"))
+      }
+
+      grafik_batang_tahunan(h[, c("tahun", "total")], selected_year())
+    })
+    
+    output$annual_table <- shiny::renderUI({
+      h <- history()
+      if (nrow(h) == 0L) return(NULL)
+      
+      tabel_kunjungan(data.frame(
+        Tahun = h$tahun,
+        Kategori = h$kategori,
+        `Jumlah tercatat` = vapply(h$total, fmt_number, character(1)),
+        Perubahan = fmt_perubahan(h$growth),
+        Status = h$status,
+        check.names = FALSE
+      ))
+    })
+    
+    
+    # ----------------------------------------------------------
+    # Catatan data
+    # ----------------------------------------------------------
+    
+    output$catatan_data <- shiny::renderText({
+      d <- summary_tbl()
+      raw <- selected_data()
+      
+      paste0(
+        fmt_number(nrow(d)), " destinasi pada filter aktif; ",
+        fmt_number(sum(!d$lengkap)), " di antaranya memiliki sel kosong atau baris tidak lengkap. ",
+        "Sel kosong pada tahun terpilih: ", fmt_number(sum(is.na(raw$jumlah))),
+        " (tidak dihitung sebagai nol). ",
+        "Peringkat dan Top 10 hanya memakai destinasi dengan data lengkap. ",
+        "Jumlah tercatat pada tabel destinasi yang belum lengkap tidak digunakan sebagai total final."
       )
     })
   })
