@@ -32,7 +32,7 @@ aturan_bawaan <- function() {
         "pantai", "gunung", "bukit", "air terjun", "curug", "goa", "gua",
         "hutan", "danau", "telaga", "sungai", "embung", "waduk",
         "taman nasional", "alam", "ekologi", "ekowisata", "agrowisata",
-        "kebun", "sawah", "savana", "lava", "kawah", "tebing", "panorama",
+        "kebun teh", "kebun buah", "sawah", "savana", "lava", "kawah", "tebing", "panorama",
         "pemandangan", "camping", "perkemahan", "sendang", "mata air",
         "arung jeram", "rafting", "geopark", "hiking", "pegunungan",
         "gardu pandang", "hills", "lagoon", "volcano"
