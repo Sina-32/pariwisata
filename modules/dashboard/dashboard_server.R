@@ -83,25 +83,14 @@ dashboard_server <- function(id, data, selected_year) {
       if (!ada_data()) return(kpi_menunggu())
       w <- unique(year_data()$kapanewon)
       w <- w[!is.na(w) & w != "" & tolower(w) != "tidak tercatat"]
-      isi_kpi(fmt_number(length(w)), "Kapanewon dengan destinasi tercatat")
+      isi_kpi(fmt_number(length(w)), "Wilayah dengan destinasi tercatat")
     })
     
     # ---------------- Tabel data yang diunggah ----------------
     
-    # Keterangan di bawah judul tabel (ikut "Tahun analisis")
+    # Keterangan di bawah judul tabel
     output$ket_tabel <- shiny::renderText({
-      awal <- "Data setelah pembersihan dan penyesuaian format"
-      tahun <- selected_year()
-      
-      if (!ada_data() || length(tahun) == 0 || is.na(tahun[1])) {
-        return(paste0(awal, "."))
-      }
-      
-      paste0(
-        awal, " \u00b7 tahun ", tahun[1],
-        " (", fmt_number(nrow(year_data())), " baris)",
-        ". Mengikuti pilihan Tahun analisis di bagian atas."
-      )
+      "Data setelah pembersihan dan penyesuaian format."
     })
     
     output$panel_data <- shiny::renderUI({

@@ -33,7 +33,8 @@ ALIAS_KOLOM <- list(
   destinasi   = c("destinasi", "nama_destinasi", "nama_obyek", "nama_objek",
                   "obyek_wisata", "objek_wisata", "daya_tarik_wisata", "nama"),
   kapanewon   = c("kapanewon", "wilayah", "lokasi_kapanewon", "lokasi",
-                  "kecamatan", "daerah"),
+                  "kecamatan", "daerah", "desa", "kelurahan",
+                  "kabupaten_kota", "kabupaten", "kota", "provinsi"),
   asal        = c("asal", "asal_wisatawan", "jenis_wisatawan", "wisatawan",
                   "kewarganegaraan"),
   jumlah      = c("jumlah", "jumlah_kunjungan", "kunjungan",
@@ -449,6 +450,21 @@ bersihkan_long <- function(long) {
     )
   
   long$kapanewon[!is.na(long$kapanewon) & long$kapanewon == ""] <- NA_character_
+  
+  # Peringatkan nama wilayah yang mirip (kemungkinan salah ketik)
+  n_dest <- tapply(long$destinasi, long$kapanewon,
+                   function(x) length(unique(x)))
+  for (w in names(n_dest)[n_dest == 1]) {
+    lain <- names(n_dest)[n_dest > 1]
+    mirip <- lain[as.vector(utils::adist(w, lain, ignore.case = TRUE)) == 1]
+    if (length(mirip) > 0) {
+      warning(
+        "Wilayah '", w, "' mirip dengan '", mirip[1],
+        "' dan hanya punya 1 destinasi. Periksa file sumber.",
+        call. = FALSE
+      )
+    }
+  }
   
   # Baris tanpa tahun atau tanpa nama destinasi tidak bisa dipakai.
   tak_lengkap <- is.na(long$tahun) | is.na(long$destinasi) | long$destinasi == ""
