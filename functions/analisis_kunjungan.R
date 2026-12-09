@@ -96,7 +96,9 @@ total_per_tahun <- function(data) {
     dplyr::group_by(.data$tahun) |>
     dplyr::summarise(
       total = safe_sum(.data$jumlah),
-      n_bulan = dplyr::n_distinct(.data$bulan_num[!is.na(.data$jumlah)]),
+      n_bulan = dplyr::n_distinct(
+        .data$bulan_num[!is.na(.data$jumlah) & !is.na(.data$bulan_num)]
+      ),
       .groups = "drop"
     ) |>
     dplyr::arrange(.data$tahun)
