@@ -4,10 +4,10 @@
 
 
 # 1. Grafik garis total bulanan
-
 grafik_garis_bulanan <- function(
     b,
-    rata = calc_descriptive(b$total)$mean
+    rata = calc_descriptive(b$total)$mean,
+    perubahan = NULL
 ) {
   
   info <- paste0(
@@ -16,6 +16,20 @@ grafik_garis_bulanan <- function(
     angka_id(b$total),
     " kunjungan"
   )
+  
+  # Tambahan informasi perubahan bulanan
+  if (!is.null(perubahan)) {
+    
+    info <- paste0(
+      info,
+      "<br>Perubahan: ",
+      ifelse(
+        is.na(perubahan),
+        "Tidak tersedia",
+        fmt_perubahan(perubahan)
+      )
+    )
+  }
   
   p <- grafik_garis(
     x = b$bulan_num,
@@ -30,41 +44,94 @@ grafik_garis_bulanan <- function(
     )
   )
   
+  # Garis rata-rata bulanan
   if (is.finite(rata)) {
     
+    x_rata <- seq(1, 12, length.out = 221)
+    
     p <- p |>
-      plotly::layout(
-        shapes = list(list(
-          type = "line",
-          xref = "paper",
-          
-          x0 = 0,
-          x1 = 1,
-          
-          y0 = rata,
-          y1 = rata,
-          
-          line = list(
-            color = WARNA$dark_gold,
-            width = UKURAN$line_width,
-            dash = "dash"
-          )
-        ))
+      plotly::add_trace(
+        x = x_rata,
+        y = rep(rata, length(x_rata)),
+        
+        type = "scatter",
+        mode = "lines",
+        
+        line = list(
+          color = WARNA$dark_gold,
+          width = UKURAN$line_width,
+          dash = "dash"
+        ),
+        
+        hovertext = rep(
+          paste0(
+            "Rata-rata bulanan",
+            "<br>",
+            fmt_number(rata),
+            " kunjungan"
+          ),
+          length(x_rata)
+        ),
+        
+        hoverinfo = "text",
+        showlegend = FALSE,
+        inherit = FALSE
       )
   }
   
   p
 }
 
-
 # 2. Grafik batang total tahunan
+# Grafik batang total tahunan
 
-grafik_batang_tahunan <- function(t, tahun_pilih = NA) {
+grafik_batang_tahunan <- function(
+    t,
+    tahun_pilih = NA,
+    perubahan = NULL,
+    catatan = NULL
+) {
   
   tahun_txt <- as.character(t$tahun)
   
   terpilih <- !is.na(tahun_pilih) &
     tahun_txt == as.character(tahun_pilih)
+  
+  info <- paste0(
+    "Tahun ", tahun_txt,
+    "<br>",
+    angka_id(t$total),
+    " kunjungan"
+  )
+  
+  # Tambahan informasi perubahan tahunan
+  if (!is.null(perubahan)) {
+    
+    info <- paste0(
+      info,
+      "<br>Perubahan dibanding ",
+      t$tahun - 1L,
+      ": ",
+      ifelse(
+        is.na(perubahan),
+        "Tidak tersedia",
+        fmt_perubahan(perubahan)
+      )
+    )
+  }
+  
+  # Keterangan kesebandingan data
+  if (!is.null(catatan)) {
+    
+    info <- paste0(
+      info,
+      ifelse(
+        nzchar(catatan),
+        paste0("<br>", catatan),
+        ""
+      )
+    )
+  }
   
   grafik_batang(
     label = tahun_txt,
@@ -76,22 +143,22 @@ grafik_batang_tahunan <- function(t, tahun_pilih = NA) {
       WARNA$beige
     ),
     
-    hovertext = paste0(
-      "Tahun ",
-      tahun_txt,
-      "<br>",
-      angka_id(t$total),
-      " kunjungan"
-    ),
+    hovertext = info,
     
     xaxis = list(type = "category")
   )
 }
 
-
 # 3. Grafik batang WNI dan WNA per bulan
 
+# Grafik batang WNI dan WNA per bulan
+
 grafik_batang_asal <- function(df) {
+  
+  df$asal <- factor(
+    df$asal,
+    levels = c("WNI", "WNA")
+  )
   
   info <- paste0(
     MONTHS_ID[df$bulan_num],
@@ -128,7 +195,6 @@ grafik_batang_asal <- function(df) {
     )
   )
 }
-
 
 # 4. Grafik batang horizontal
 
