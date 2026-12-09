@@ -47,7 +47,7 @@ tren_server <- function(id, data, selected_year) {
       rendah <- bulan_ekstrem(b, which.min)
       
       shiny::div(
-        class = "kj-kartu-baris dua",
+        class = "kj-kartu-baris",
         
         kartu_angka(
           "Bulan tertinggi",
@@ -84,6 +84,7 @@ tren_server <- function(id, data, selected_year) {
     
     # Grafik garis bulanan
     output$grafik_bulanan <- plotly::renderPlotly({
+      
       b <- bulanan()
       
       if (all(is.na(b$total))) {
@@ -93,20 +94,27 @@ tren_server <- function(id, data, selected_year) {
           )
         )
       }
+      
       grafik_garis_bulanan(
         b,
-        rata = statistik()$mean
+        rata = statistik()$mean,
+        perubahan = hitung_perubahan_bulanan(b)
       )
     })
     
     # Keterangan grafik bulanan
     output$statistik_bulanan <- shiny::renderText({
-      "Garis putus-putus menunjukkan rata-rata bulanan."
+      
+      paste(
+        "Garis putus-putus menunjukkan rata-rata bulanan.",
+        "Persentase perubahan dihitung terhadap bulan sebelumnya."
+      )
     })
     
     # Tabel rincian data bulanan
     output$tabel_bulanan <- DT::renderDT({
       b <- bulanan()
+      
       tabel <- data.frame(
         
         "Bulan" = unname(
@@ -179,6 +187,7 @@ tren_server <- function(id, data, selected_year) {
     
     # Grafik batang total per tahun
     output$grafik_tahunan <- plotly::renderPlotly({
+      
       t <- tahunan()
       
       if (nrow(t) == 0) {
@@ -189,63 +198,19 @@ tren_server <- function(id, data, selected_year) {
         )
       }
       
+      catatan <- vapply(
+        t$tahun,
+        function(th) {
+          cek_sebanding(data(), th)$catatan
+        },
+        character(1)
+      )
+      
       grafik_batang_tahunan(
         t,
-        selected_year()
-      )
-    })
-    
-    # Perubahan tahun terpilih dibanding tahun sebelumnya
-    output$perubahan <- shiny::renderUI({
-      th <- selected_year()
-      
-      if (is.na(th)) return(NULL)
-      
-      t <- tahunan()
-      i <- which(t$tahun == th)
-      
-      syarat <- cek_sebanding(data(), th)
-      
-      if (length(i) == 0 || is.na(t$perubahan[i])) {
-        pesan <- if (syarat$catatan == "") {
-          "Perubahan belum dapat dihitung."
-        } else {
-          syarat$catatan
-        }
-        
-        return(
-          shiny::p(
-            class = "kj-catatan",
-            pesan
-          )
-        )
-      }
-      
-      x <- t$perubahan[i]
-      
-      shiny::tagList(
-        shiny::p(
-          class = "kj-catatan",
-          paste(
-            "Perubahan",
-            th,
-            "dibanding",
-            th - 1L
-          )
-        ),
-        
-        shiny::span(
-          class = "kj-chip",
-          paste0(
-            if (x > 0) "+" else "",
-            fmt_percent(x)
-          )
-        ),
-        
-        shiny::p(
-          class = "kj-catatan",
-          syarat$catatan
-        )
+        selected_year(),
+        perubahan = t$perubahan,
+        catatan = catatan
       )
     })
     

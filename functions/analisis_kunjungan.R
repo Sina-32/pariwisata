@@ -297,39 +297,7 @@ ringkas_kategori_bulanan <- function(data) {
     )
 }
 
-# 12. Destinasi tertinggi berdasarkan asal wisatawan
-
-destinasi_tertinggi_asal <- function(data, asal_pilih) {
-  
-  data |>
-    dplyr::filter(
-      .data$asal == asal_pilih
-    ) |>
-    dplyr::group_by(
-      .data$destinasi,
-      .data$kapanewon
-    ) |>
-    dplyr::summarise(
-      total = safe_sum(.data$jumlah),
-      
-      lengkap = dplyr::n() == 12 &&
-        dplyr::n_distinct(.data$bulan_num) == 12 &&
-        all(is.finite(.data$jumlah)),
-      
-      .groups = "drop"
-    ) |>
-    dplyr::filter(
-      .data$lengkap,
-      is.finite(.data$total)
-    ) |>
-    dplyr::slice_max(
-      order_by = .data$total,
-      n = 1,
-      with_ties = TRUE
-    )
-}
-
-# 13. Komposisi wisatawan per kategori
+# 12. Komposisi wisatawan per kategori
 ringkas_komposisi_wisatawan <- function(data) {
   
   data |>
@@ -350,7 +318,7 @@ ringkas_komposisi_wisatawan <- function(data) {
     dplyr::ungroup()
 }
 
-# 14. Komposisi kategori wisata per wilayah
+# 13. Komposisi kategori wisata per wilayah
 
 ringkas_komposisi_wilayah <- function(data) {
   
