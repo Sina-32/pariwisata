@@ -13,7 +13,9 @@
 #   D. Tabel lebar: satu kolom per bulan (wni_Jan ... wna_Des).
 #   E. Judul tabel di atas dan/atau judul kolom dua tingkat (bulan di atas,
 #      Wisnus/Wisman di bawahnya), contoh: data portal kabupaten.
-#      Data tahunan tanpa bulan ditolak dengan pesan yang jelas.
+#   F. Data tahunan tanpa bulan: workbook dengan satu sheet per tahun
+#      (sheet "2018", "2019", ...) atau tabel datar tanpa kolom bulan.
+#      Baris dimuat dengan bulan kosong (NA); menu bulanan tidak tersedia.
 # Format B, C, dan D boleh berupa .xlsx, .xls, atau .csv.
 #
 # Hasil akhir selalu berformat panjang dengan kolom:
@@ -313,21 +315,30 @@ datar_ke_long <- function(df, nama_file) {
   }
   ada_bulan <- !is.na(idx$bulan) || !is.na(idx$bulan_no)
   
-  if (!is.na(idx$asal) && !is.na(idx$jumlah) && ada_bulan) {
+  # Data tahunan: tidak ada kolom bulan. Bulan diisi NA dan baris tetap dimuat.
+  tahunan <- FALSE
+  bulan_atau_na <- function() {
+    if (ada_bulan) bulan_dari_kolom() else rep(NA_character_, nrow(df))
+  }
+  
+  if (!is.na(idx$asal) && !is.na(idx$jumlah)) {
+    tahunan <- !ada_bulan
     # Format C: tabel panjang
     hasil <- dplyr::bind_cols(
       dasar,
       tibble::tibble(
         asal = ubah_asal(ambil("asal")),
-        bulan = bulan_dari_kolom(),
+        bulan = bulan_atau_na(),
         jumlah_mentah = ambil("jumlah")
       )
     )
     hasil <- hasil[!dibuang, , drop = FALSE]
     
-  } else if (!is.na(idx$wni) && !is.na(idx$wna) && ada_bulan) {
-    # Format B: satu baris per bulan, kolom WNI dan WNA terpisah
-    bulan <- bulan_dari_kolom()
+  } else if (!is.na(idx$wni) && !is.na(idx$wna)) {
+    # Format B: satu baris per bulan (atau per tahun jika tanpa kolom bulan),
+    # kolom WNI dan WNA terpisah
+    tahunan <- !ada_bulan
+    bulan <- bulan_atau_na()
     hasil <- dplyr::bind_rows(
       dplyr::bind_cols(dasar, tibble::tibble(
         asal = "WNI", bulan = bulan, jumlah_mentah = ambil("wni"))),
@@ -360,7 +371,14 @@ datar_ke_long <- function(df, nama_file) {
   }
   
   # Asal / bulan yang tidak dikenali dibuang dengan catatan.
-  salah <- is.na(hasil$asal) | is.na(hasil$bulan)
+  if (tahunan) {
+    warning(
+      "Data tahunan tanpa rincian bulan. Total, destinasi, dan wilayah tetap ",
+      "dihitung; menu Tren dan analisis per bulan tidak tersedia untuk tahun ini.",
+      call. = FALSE
+    )
+  }
+  salah <- is.na(hasil$asal) | (!tahunan & is.na(hasil$bulan))
   if (any(salah)) {
     warning(
       sum(salah), " baris dilewati karena asal wisatawan atau bulan ",
@@ -412,6 +430,16 @@ baca_file_unggahan <- function(path, nama) {
     return(rekap_ke_long(path))
   }
   
+  # Workbook satu sheet per tahun (tanpa rincian bulan), mis. sheet "2018".
+  sheet_tahun <- sheet_bertahun(sheet)
+  if (length(sheet_tahun) > 0) {
+    tahunan <- tryCatch(
+      baca_workbook_per_tahun(path, sheet_tahun),
+      bukan_tahunan = function(e) NULL
+    )
+    if (!is.null(tahunan)) return(tahunan)
+  }
+  
   # Baris pertama berisi judul kolom: format lama, tidak diubah.
   m <- baca_mentah(path, sheet[1])
   
@@ -428,9 +456,9 @@ baca_file_unggahan <- function(path, nama) {
     
     if (data_tahunan(m)) {
       stop(
-        "Data tahunan tanpa rincian bulan belum didukung. File ini berisi ",
-        "jumlah kunjungan per tahun, sedangkan Dashboard dan menu Tren ",
-        "membutuhkan data per bulan.",
+        "Data tahunan dengan kolom per tahun dalam satu sheet belum didukung. ",
+        "Gunakan sheet terpisah per tahun (sheet bernama 2018, 2019, ...) ",
+        "atau tabel dengan kolom tahun, destinasi, asal, dan jumlah.",
         call. = FALSE
       )
     }
@@ -606,6 +634,302 @@ judul_satu_tingkat_ke_datar <- function(m, h) {
 }
 
 # ------------------------------------------------------------
+# 3c. WORKBOOK SATU SHEET PER TAHUN (TANPA RINCIAN BULAN)
+#     Contoh: sheet "2018", "2019", ... berisi nama destinasi dan kolom
+#     Wisnus/Wisman. Judul, catatan sumber, dan baris kosong di sekitar
+#     tabel dilewati otomatis. Sheet lain (mis. "Original") tidak dipakai.
+# ------------------------------------------------------------
+
+sheet_bertahun <- function(sheets) {
+  sheets[stringr::str_detect(sheets, "^[^0-9]*(19|20)[0-9]{2}[^0-9]*$")]
+}
+
+galat_bukan_tahunan <- function(pesan) {
+  structure(
+    class = c("bukan_tahunan", "error", "condition"),
+    list(message = pesan, call = NULL)
+  )
+}
+
+baca_sheet_tahunan <- function(path, sheet, tahun) {
+  m <- baca_mentah(path, sheet)
+  if (nrow(m) < 2 || ncol(m) < 2) {
+    stop("Sheet hampir kosong.", call. = FALSE)
+  }
+  
+  norm <- matrix(norm_kolom(m), nrow = nrow(m))
+  
+  # Baris judul kolom = baris pertama yang punya kolom nama destinasi.
+  baris_header <- NA_integer_
+  for (i in seq_len(min(nrow(m), 30))) {
+    if (!is.na(cari_kolom(norm[i, ], "destinasi"))) {
+      baris_header <- i
+      break
+    }
+  }
+  if (is.na(baris_header)) {
+    stop("Kolom nama destinasi tidak ditemukan.", call. = FALSE)
+  }
+  kol_dest <- cari_kolom(norm[baris_header, ], "destinasi")
+  
+  # Baris label asal (wisnus/wisman, WNI/WNA) di bawah judul kolom.
+  baris_label <- NA_integer_
+  kol_asal <- integer()
+  nama_asal <- character()
+  for (i in baris_header:min(nrow(m), baris_header + 4L)) {
+    a <- unname(ALIAS_ASAL[norm[i, ]])
+    if (any(!is.na(a))) {
+      baris_label <- i
+      kol_asal <- which(!is.na(a))
+      nama_asal <- a[kol_asal]
+      break
+    }
+  }
+  if (is.na(baris_label)) {
+    stop("Kolom asal wisatawan (wisnus/wisman atau WNI/WNA) tidak ditemukan.",
+         call. = FALSE)
+  }
+  
+  # Tabel yang punya kolom atau judul bulan bukan format tahunan.
+  h <- norm[baris_header, ]
+  atas <- as.vector(m[seq_len(baris_label), , drop = FALSE])
+  if (!is.na(cari_kolom(h, "bulan")) || !is.na(cari_kolom(h, "bulan_no")) ||
+      !is.null(cari_kolom_bulan(h)) ||
+      sum(!is.na(nama_bulan_saja(atas))) >= 2) {
+    stop(galat_bukan_tahunan("Sheet memiliki kolom bulan."))
+  }
+  
+  if (baris_label >= nrow(m)) {
+    stop("Tidak ada baris data di bawah judul kolom.", call. = FALSE)
+  }
+  isi <- m[(baris_label + 1L):nrow(m), , drop = FALSE]
+  
+  # Berhenti di baris total/sumber/catatan.
+  pola_stop <- "^(source|sumber|catatan|keterangan|jumlah|total)(\\s|:|$)"
+  kiri <- isi[, seq_len(min(4L, ncol(isi))), drop = FALSE]
+  kena <- apply(kiri, 1, function(r) {
+    any(stringr::str_detect(stringr::str_to_lower(r), pola_stop), na.rm = TRUE)
+  })
+  if (any(kena)) {
+    isi <- isi[seq_len(which(kena)[1] - 1L), , drop = FALSE]
+  }
+  
+  destinasi <- isi[, kol_dest]
+  ada <- !is.na(destinasi) & destinasi != ""
+  isi <- isi[ada, , drop = FALSE]
+  destinasi <- destinasi[ada]
+  
+  if (length(destinasi) == 0) {
+    stop("Tidak ada baris destinasi.", call. = FALSE)
+  }
+  
+  # Nama yang sama tercatat lebih dari sekali dalam satu sheet. Jika nilainya
+  # berbeda, baris diberi urutan (1, 2, ...) agar tidak saling menimpa;
+  # baris dengan nilai persis sama tetap urutan 1 (duplikat dibuang kemudian).
+  tanda_nilai <- apply(isi[, kol_asal, drop = FALSE], 1, paste, collapse = "|")
+  kunci_baris <- kunci_nama(destinasi)
+  urut_ganda <- rep(1L, length(destinasi))
+  for (k in unique(kunci_baris[duplicated(kunci_baris)])) {
+    pos <- which(kunci_baris == k)
+    urut_ganda[pos] <- match(tanda_nilai[pos], unique(tanda_nilai[pos]))
+  }
+  
+  dplyr::bind_rows(lapply(seq_along(kol_asal), function(j) {
+    tibble::tibble(
+      tahun = tahun,
+      kategori = NA_character_,
+      destinasi = destinasi,
+      kapanewon = NA_character_,
+      asal = nama_asal[j],
+      bulan = NA_character_,
+      jumlah_mentah = as.character(isi[, kol_asal[j]]),
+      urut_ganda = urut_ganda
+    )
+  }))
+}
+
+# Nama wilayah dirapikan: "DENPASAR CITY" -> "Denpasar",
+# "BADUNG REGENCY" -> "Badung", "KABUPATEN TABANAN" -> "Tabanan".
+bersihkan_nama_wilayah <- function(x) {
+  x <- stringr::str_to_lower(x)
+  x <- stringr::str_remove_all(x, "\\b(city|regency|kabupaten)\\b")
+  stringr::str_to_title(stringr::str_squish(x))
+}
+
+# Kunci pencocokan nama destinasi: huruf kecil, spasi dirapikan.
+kunci_nama <- function(x) {
+  stringr::str_to_lower(stringr::str_squish(as.character(x)))
+}
+
+# Sheet yang mengelompokkan destinasi per wilayah: baris judul wilayah
+# (teks di kolom sebelum/pada kolom destinasi tanpa angka di sebelah kanannya)
+# diikuti destinasi milik wilayah itu. Baris JUMLAH/TOTAL dilewati.
+# Hasil: list(peta = tabel kunci-wilayah, n_ambigu) atau NULL.
+baca_peta_wilayah <- function(path, sheet) {
+  m <- tryCatch(baca_mentah(path, sheet), error = function(e) NULL)
+  if (is.null(m) || nrow(m) < 3 || ncol(m) < 5) return(NULL)
+  
+  h <- cari_baris_judul(m)
+  if (is.na(h) || h >= nrow(m)) return(NULL)
+  
+  kol_dest <- cari_kolom(norm_kolom(m[h, ]), "destinasi")
+  if (is.na(kol_dest) || kol_dest < 2 || kol_dest >= ncol(m)) return(NULL)
+  
+  pola_akhir <- "^(source|sumber|catatan|keterangan)(\\s|:|$)"
+  pola_total <- "^(jumlah|total|sub total|subtotal)(\\s|:|$)"
+  
+  wilayah <- NA_character_
+  hasil <- list()
+  
+  for (i in (h + 1L):nrow(m)) {
+    baris <- m[i, ]
+    kiri <- baris[seq_len(min(4L, length(baris)))]
+    if (any(stringr::str_detect(stringr::str_to_lower(kiri), pola_akhir),
+            na.rm = TRUE)) {
+      break
+    }
+    
+    kandidat <- baris[2:kol_dest]
+    kandidat <- kandidat[!is.na(kandidat)]
+    kandidat <- if (length(kandidat) > 0) kandidat[1] else NA_character_
+    
+    ada_angka <- any(!is.na(baris[(kol_dest + 1L):length(baris)]))
+    
+    if (!ada_angka) {
+      # Baris judul wilayah.
+      if (!is.na(kandidat) &&
+          !stringr::str_detect(stringr::str_to_lower(kandidat), pola_total)) {
+        wilayah <- bersihkan_nama_wilayah(kandidat)
+      }
+    } else if (!is.na(wilayah) && !is.na(baris[kol_dest]) &&
+               !stringr::str_detect(
+                 stringr::str_to_lower(baris[kol_dest]), pola_total
+               )) {
+      hasil[[length(hasil) + 1L]] <- tibble::tibble(
+        kunci = kunci_nama(baris[kol_dest]),
+        wilayah = wilayah
+      )
+    }
+  }
+  
+  if (length(hasil) == 0) return(NULL)
+  
+  peta <- dplyr::distinct(dplyr::bind_rows(hasil))
+  jumlah <- table(peta$kunci)
+  ambigu <- names(jumlah)[jumlah > 1]
+  peta <- peta[!peta$kunci %in% ambigu, , drop = FALSE]
+  
+  if (nrow(peta) == 0) return(NULL)
+  list(peta = peta, n_ambigu = length(ambigu))
+}
+
+baca_workbook_per_tahun <- function(path, sheet_tahun) {
+  tidak_tahunan <- 0L
+  
+  hasil <- lapply(sheet_tahun, function(s) {
+    tahun <- as.integer(stringr::str_extract(s, "(19|20)[0-9]{2}"))
+    tryCatch(
+      baca_sheet_tahunan(path, s, tahun),
+      bukan_tahunan = function(e) {
+        tidak_tahunan <<- tidak_tahunan + 1L
+        NULL
+      },
+      error = function(e) {
+        warning("Sheet '", s, "' dilewati: ", conditionMessage(e),
+                call. = FALSE)
+        NULL
+      }
+    )
+  })
+  hasil <- dplyr::bind_rows(hasil)
+  
+  if (nrow(hasil) == 0) {
+    if (tidak_tahunan > 0) {
+      stop(galat_bukan_tahunan("Sheet tahunan berformat bulanan."))
+    }
+    stop("Tidak ada sheet tahunan yang berhasil dibaca.", call. = FALSE)
+  }
+  
+  # Teks -> angka (sel kosong tetap NA), seperti pada datar_ke_long().
+  angka <- ubah_angka(hasil$jumlah_mentah)
+  tidak_valid <- sum(angka$status == "tidak_valid")
+  if (tidak_valid > 0) {
+    warning(
+      tidak_valid, " nilai bukan angka (atau negatif) dianggap kosong.",
+      call. = FALSE
+    )
+  }
+  hasil$jumlah <- angka$nilai
+  hasil$status_nilai <- angka$status
+  hasil$jumlah_mentah <- NULL
+  
+  # Wilayah: sheet tahunan tidak memuat wilayah, tetapi sheet lain di file
+  # yang sama (mis. "Original") sering mengelompokkan destinasi per wilayah.
+  # Wilayah dipasangkan berdasarkan nama destinasi; nama yang tidak cocok
+  # atau muncul di lebih dari satu wilayah dibiarkan kosong (tidak ditebak).
+  lain <- setdiff(readxl::excel_sheets(path), sheet_tahun)
+  wilayah_terisi <- FALSE
+  for (s in lain) {
+    ref <- baca_peta_wilayah(path, s)
+    if (is.null(ref)) next
+    
+    posisi <- match(kunci_nama(hasil$destinasi), ref$peta$kunci)
+    hasil$kapanewon <- ref$peta$wilayah[posisi]
+    
+    nama_unik <- unique(hasil$destinasi)
+    n_cocok <- length(unique(hasil$destinasi[!is.na(posisi)]))
+    warning(
+      "Wilayah diambil dari sheet '", s, "' berdasarkan nama destinasi (",
+      n_cocok, " dari ", length(nama_unik), " destinasi cocok).",
+      call. = FALSE
+    )
+    if (ref$n_ambigu > 0) {
+      warning(
+        ref$n_ambigu, " nama destinasi muncul di lebih dari satu wilayah ",
+        "sehingga wilayahnya dikosongkan.", call. = FALSE
+      )
+    }
+    wilayah_terisi <- TRUE
+    lain <- setdiff(lain, s)
+    break
+  }
+  if (!wilayah_terisi) {
+    warning("Kolom wilayah tidak ditemukan; wilayah dikosongkan.", call. = FALSE)
+  }
+  
+  # Nama ganda dengan nilai berbeda pada tahun yang sama: baris kedua dan
+  # seterusnya diberi nomor. Dilakukan setelah wilayah dipasangkan (memakai
+  # nama asli) dan diberitahukan pada catatan.
+  ganda <- hasil$urut_ganda > 1L
+  if (any(ganda)) {
+    hasil$destinasi[ganda] <- paste0(
+      hasil$destinasi[ganda], " (", hasil$urut_ganda[ganda], ")"
+    )
+    n_ganda <- length(unique(paste(hasil$tahun[ganda], hasil$destinasi[ganda])))
+    warning(
+      n_ganda, " nama destinasi tercatat ganda dengan nilai berbeda pada tahun ",
+      "yang sama (mis. '", hasil$destinasi[ganda][1], "'). Baris kedua diberi ",
+      "nomor agar tidak saling menimpa. Periksa file sumber.",
+      call. = FALSE
+    )
+  }
+  hasil$urut_ganda <- NULL
+  warning("Kolom kategori tidak ditemukan; diisi 'Tidak Dikategorikan'.",
+          call. = FALSE)
+  warning(
+    "Data tahunan tanpa rincian bulan. Total, destinasi, dan wilayah tetap ",
+    "dihitung; menu Tren dan analisis per bulan tidak tersedia untuk tahun ini.",
+    call. = FALSE
+  )
+  
+  if (length(lain) > 0) {
+    warning("Sheet tidak dipakai: ", paste(lain, collapse = ", "),
+            " (hanya sheet bertahun yang dibaca).", call. = FALSE)
+  }
+  hasil
+}
+
+# ------------------------------------------------------------
 # 4. PEMBERSIHAN DATA
 # ------------------------------------------------------------
 
@@ -713,7 +1037,11 @@ bersihkan_long <- function(long) {
     dplyr::mutate(
       bulan_num = match(.data$bulan, MONTHS_ID),
       bulan = factor(.data$bulan, levels = MONTHS_ID),
-      tanggal = as.Date(sprintf("%d-%02d-01", .data$tahun, .data$bulan_num))
+      tanggal = as.Date(dplyr::if_else(
+        is.na(.data$bulan_num) | is.na(.data$tahun),
+        NA_character_,
+        sprintf("%d-%02d-01", .data$tahun, .data$bulan_num)
+      ))
     ) |>
     dplyr::select(
       tahun, kategori, destinasi, kapanewon, asal, bulan,
