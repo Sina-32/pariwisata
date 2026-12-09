@@ -6,28 +6,13 @@ kategori_wisata_server <- function(id, data, selected_year) {
       filter_year_data(data(), selected_year())
     )
     
-    # Total, kontribusi, dan perubahan antar tahun
+    # Ringkasan dan perubahan kunjungan per kategori
     ringkasan <- shiny::reactive({
       
-      d <- d_tahun()
-      
-      if (nrow(d) == 0) return(NULL)
-      
-      r <- ringkas_kelompok(d, "kategori")
-      
-      p <- hitung_perubahan(
+      ringkas_dengan_perubahan(
         data(),
         "kategori",
         selected_year()
-      )
-      
-      r$perubahan <- p$tabel$perubahan[
-        match(r$kategori, p$tabel$kategori)
-      ]
-      
-      list(
-        tabel = r,
-        catatan = p$catatan
       )
     })
     
