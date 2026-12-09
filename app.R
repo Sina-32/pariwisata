@@ -249,7 +249,7 @@ ui <- shiny::fluidPage(
           
           # --------------------------------------------------
           # KEPALA HALAMAN: breadcrumb di kiri, filter tahun di kanan
-          # (filter tahun berlaku untuk semua halaman)
+          # (filter tahun berlaku selain Dashboard dan Peluang)
           # --------------------------------------------------
           
           shiny::div(
@@ -291,13 +291,14 @@ ui <- shiny::fluidPage(
               )
             ),
             
-            # Pada Dashboard, Tahun pindah ke bar filter di halaman itu.
+            # Dashboard memiliki filter tahun sendiri; Peluang memakai seluruh tahun.
             shiny::div(
               class = "year-filter-wrap",
               shiny::conditionalPanel(
                 condition = paste(
                   "input.main_navigation",
-                  "&& input.main_navigation !== 'dashboard'"
+                  "&& input.main_navigation !== 'dashboard'",
+                  "&& input.main_navigation !== 'peluang'"
                 ),
                 shiny::div(
                   

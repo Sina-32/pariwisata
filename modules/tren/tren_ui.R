@@ -41,32 +41,8 @@ tren_ui <- function(id) {
         shiny::div(
           class = "kj-catatan-grafik",
           shiny::textOutput(ns("statistik_bulanan"))
-        ),
+        )
         
-        # Rincian data bulanan
-        shiny::tags$details(
-          class = "kj-rincian",
-          
-          shiny::tags$summary(
-            "Lihat rincian data bulanan"
-          ),
-          
-          shiny::div(
-            class = "app-pagination",
-            
-            DT::DTOutput(ns("tabel_bulanan"))
-          ),
-          
-          shiny::p(
-            class = "kj-catatan",
-            paste(
-              "Tanda (-) berarti perubahan tidak dapat dihitung",
-              "karena tidak terdapat bulan pembanding dalam tahun terpilih,",
-              "data bulan berjalan atau sebelumnya tidak tersedia,",
-              "atau jumlah kunjungan bulan sebelumnya bernilai nol."
-            )
-          )
-        )  
       ),
       
       # Periode ramai dan sepi
