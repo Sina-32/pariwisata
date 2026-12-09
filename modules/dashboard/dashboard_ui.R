@@ -70,16 +70,6 @@ dashboard_ui <- function(id) {
   
   shiny::tagList(
     
-    # Judul halaman: gaya sama dengan halaman Analisis Wilayah
-    shiny::div(
-      class = "kj-halaman",
-      shiny::h3("Dashboard"),
-      shiny::p(
-        class = "kj-sub",
-        "Ringkasan kunjungan wisatawan dan data yang dipakai seluruh menu."
-      )
-    ),
-    
     # 2. Kartu angka
     shiny::div(
       class = "dash-kpi-row",

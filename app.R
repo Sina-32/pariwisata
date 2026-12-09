@@ -243,27 +243,56 @@ ui <- shiny::fluidPage(
             
             class = "page-header",
             
+            # Kiri: judul (Dashboard) atau breadcrumb (menu lain)
             shiny::div(
-              class = "page-navigation",
-              shiny::textOutput("active_breadcrumb")
+              
+              class = "page-header-teks",
+              
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation === 'dashboard'",
+                  "|| !input.main_navigation"
+                ),
+                shiny::div(
+                  class = "kj-halaman",
+                  shiny::h3("Dashboard"),
+                  shiny::p(
+                    class = "kj-sub",
+                    paste(
+                      "Ringkasan kunjungan wisatawan dan data",
+                      "yang dipakai seluruh menu."
+                    )
+                  )
+                )
+              ),
+              
+              shiny::conditionalPanel(
+                condition = paste(
+                  "input.main_navigation",
+                  "&& input.main_navigation !== 'dashboard'"
+                ),
+                shiny::div(
+                  class = "page-navigation",
+                  shiny::textOutput("active_breadcrumb")
+                )
+              )
             ),
             
             shiny::div(
               
               class = "year-filter",
               
-              shiny::selectInput(
-                
-                "tahun_global",
-                
-                "Tahun analisis",
-                
-                choices = "Tidak tersedia",
-                
-                selected = "Tidak tersedia",
-                
-                width = "auto"
-              )
+              # Terkunci (disabled) sampai ada data yang diunggah
+              htmltools::tagQuery(
+                shiny::selectInput(
+                  "tahun_global",
+                  "Tahun analisis",
+                  choices = "Tidak tersedia",
+                  selected = "Tidak tersedia",
+                  selectize = FALSE,
+                  width = "auto"
+                )
+              )$find("select")$addAttrs(disabled = NA)$allTags()
             )
           ),
           
@@ -527,6 +556,15 @@ server <- function(input, output, session) {
     "data_ready",
     suspendWhenHidden = FALSE
   )
+  
+  
+  # ----------------------------------------------------------
+  # KUNCI FILTER TAHUN
+  # ----------------------------------------------------------
+  
+  shiny::observe({
+    session$sendCustomMessage("kunci_tahun", is.null(app_data()))
+  })
   
   
   # ----------------------------------------------------------

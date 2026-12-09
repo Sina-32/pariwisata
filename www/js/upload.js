@@ -65,5 +65,13 @@
     });
   }
 
+  // 4. Kunci / buka pilihan tahun (dikirim dari server)
+  if (window.Shiny && window.Shiny.addCustomMessageHandler) {
+    window.Shiny.addCustomMessageHandler("kunci_tahun", function (kunci) {
+      var el = document.getElementById("tahun_global");
+      if (el) { el.disabled = kunci; }
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", pasangSeretLepas);
 })();

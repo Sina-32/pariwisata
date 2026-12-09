@@ -1160,3 +1160,37 @@ html body .dash-file-head .dash-unduh:hover {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ============================================================
+   18. JUDUL SEJAJAR FILTER TAHUN + KUNCI SEBELUM ADA DATA
+   ============================================================ */
+
+.page-header .page-header-teks { flex: 1 1 260px; min-width: 0; }
+.page-header .kj-halaman h3 { margin: 0 0 4px; }
+.page-header .kj-halaman p { margin: 0; }
+.page-header .year-filter { margin-left: auto; }
+
+.page-header .year-filter select {
+  width: 180px;
+  height: 40px;
+  padding: 0 36px 0 14px;
+
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--sti-card)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%235D4037'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  border: 1px solid var(--sti-line);
+  border-radius: 10px;
+
+  font-size: 14px;
+  color: var(--sti-title);
+  cursor: pointer;
+}
+
+.page-header .year-filter select:disabled {
+  background-color: var(--sti-soft);
+  color: var(--sti-muted);
+  opacity: 0.7;
+  cursor: not-allowed;
+}
