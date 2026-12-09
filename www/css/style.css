@@ -871,3 +871,10 @@ table.kj-tabel.dataTable td {
   max-width: none;
   margin: 24px 0 16px;
 }
+
+/* Jarak kiri-kanan di dalam kotak semua grafik */
+.tab-content .plotly.html-widget {
+  box-sizing: content-box;
+  width: calc(100% - 50px) !important;  /* 24px kiri + 24px kanan + 2px border */
+  padding: 8px 24px;                    /* atas-bawah, kiri-kanan */
+}
