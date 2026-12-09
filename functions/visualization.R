@@ -475,6 +475,57 @@ grafik_garis <- function(
     )
 }
 
+# Template grafik garis berkelompok
+grafik_garis_berkelompok <- function(
+    x,
+    y,
+    kelompok,
+    warna = PALET_UTAMA,
+    hovertext = NULL,
+    xaxis = list(),
+    yaxis = list(),
+    judul_sumbu = JUDUL_SUMBU_DEFAULT
+) {
+  
+  if (is.null(hovertext)) {
+    hovertext <- paste0(
+      x,
+      " - ",
+      kelompok,
+      "<br>",
+      angka_id(y)
+    )
+  }
+  
+  plotly::plot_ly(
+    x = x,
+    y = y,
+    
+    color = kelompok,
+    colors = warna,
+    
+    type = "scatter",
+    mode = "lines+markers",
+    
+    line = list(
+      width = UKURAN$line_width
+    ),
+    
+    marker = list(
+      size = UKURAN$point_size
+    ),
+    
+    connectgaps = FALSE,
+    
+    hovertext = hovertext,
+    hoverinfo = "text"
+  ) |>
+    tata_grafik(
+      xaxis = xaxis,
+      yaxis = yaxis,
+      judul_sumbu = judul_sumbu
+    )
+}
 
 # Template grafik batang
 
@@ -587,6 +638,79 @@ grafik_batang_berkelompok <- function(
       xaxis = xaxis,
       yaxis = yaxis,
       judul_sumbu = judul_sumbu
+    )
+}
+
+# Template grafik batang bertumpuk horizontal
+grafik_batang_bertumpuk <- function(
+    label,
+    persen,
+    kelompok,
+    warna = PALET_UTAMA,
+    hovertext = NULL
+) {
+  
+  plotly::plot_ly(
+    x = persen,
+    y = label,
+    
+    color = kelompok,
+    colors = warna,
+    
+    type = "bar",
+    orientation = "h",
+    
+    text = ifelse(
+      persen >= 5,
+      paste0(round(persen), "%"),
+      ""
+    ),
+    
+    textposition = "inside",
+    insidetextanchor = "middle",
+    
+    textfont = list(
+      family = APP_FONT,
+      size = UKURAN$chart_text,
+      color = WARNA$card
+    ),
+    
+    hovertext = hovertext,
+    hoverinfo = "text"
+    
+  ) |>
+    tata_grafik(
+      mendatar = TRUE,
+      
+      xaxis = list(
+        range = c(0, 100),
+        visible = FALSE
+      ),
+      
+      yaxis = list(
+        type = "category",
+        automargin = TRUE,
+        showgrid = FALSE,
+        ticks = "outside",
+        ticklen = 15,
+        tickcolor = "rgba(0,0,0,0)"
+      )
+    ) |>
+    plotly::layout(
+      barmode = "stack",
+      bargap = 0.30,
+      
+      margin = list(
+        l = 10,
+        r = 10,
+        t = 15,
+        b = 40
+      ),
+      
+      legend = list(
+        traceorder = "normal",
+        y = -0.05
+      )
     )
 }
 
