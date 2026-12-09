@@ -263,21 +263,46 @@ dashboard_server <- function(id, data, selected_year) {
       }
       shiny::div(
         class = "dash-panel dash-panel-tabel dash-rekap",
+        shiny::downloadButton(
+          ns("unduh_rekap"),
+          "Unduh CSV",
+          class = "btn-sm dash-rekap-unduh"
+        ),
         DT::DTOutput(ns("tabel_rekap"))
       )
     })
+    
+    # Unduh CSV: isinya persis tabel rekap yang sedang tampil (ikut filter)
+    output$unduh_rekap <- shiny::downloadHandler(
+      filename = function() {
+        paste0("rekap_kunjungan_destinasi_", format(Sys.Date(), "%Y%m%d"), ".csv")
+      },
+      content = function(file) {
+        # write_excel_csv: UTF-8 + BOM agar huruf dan angka rapi di Excel
+        readr::write_excel_csv(rekap(), file, na = "")
+      }
+    )
     
     output$tabel_rekap <- DT::renderDT({
       
       tabel_interaktif(
         rekap(),
         options = list(
-          searching = FALSE,
+          searching = TRUE,
           ordering = TRUE,
           scrollX = TRUE,
           autoWidth = FALSE,
           order = list(list(6, "desc")),
-          dom = 't<"dash-tabel-foot"ip>',
+          dom = '<"dash-tabel-bar"f>t<"dash-tabel-foot"ip>',
+          
+          # Pindahkan tombol Unduh CSV ke bar pencarian (sisi kiri)
+          initComplete = DT::JS(
+            "function(settings) {",
+            "  var w = $(settings.nTableWrapper);",
+            "  var tombol = w.closest('.dash-rekap').find('.dash-rekap-unduh');",
+            "  w.find('.dash-tabel-bar').prepend(tombol);",
+            "}"
+          ),
           
           columnDefs = list(
             # Kolom No.: tidak bisa diurutkan, diisi ulang sesuai urutan tampil
@@ -321,6 +346,8 @@ dashboard_server <- function(id, data, selected_year) {
           language = list(
             thousands = ".",
             decimal = ",",
+            search = "Cari:",
+            searchPlaceholder = "Nama destinasi, wilayah, atau kategori",
             emptyTable = "Belum ada data",
             infoEmpty = "Tidak ada data",
             zeroRecords = "Tidak ada destinasi yang cocok"
