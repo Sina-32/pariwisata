@@ -234,20 +234,19 @@ ui <- shiny::fluidPage(
           class = "app-shell",
           
           
-          # Breadcrumb
-          shiny::div(
-            class = "page-navigation",
-            shiny::textOutput("active_breadcrumb")
-          ),
-          
-          
           # --------------------------------------------------
-          # FILTER TAHUN (berlaku untuk semua halaman)
+          # KEPALA HALAMAN: breadcrumb di kiri, filter tahun di kanan
+          # (filter tahun berlaku untuk semua halaman)
           # --------------------------------------------------
           
           shiny::div(
             
-            class = "global-toolbar",
+            class = "page-header",
+            
+            shiny::div(
+              class = "page-navigation",
+              shiny::textOutput("active_breadcrumb")
+            ),
             
             shiny::div(
               
@@ -263,7 +262,7 @@ ui <- shiny::fluidPage(
                 
                 selected = "Tidak tersedia",
                 
-                width = "180px"
+                width = "auto"
               )
             )
           ),
