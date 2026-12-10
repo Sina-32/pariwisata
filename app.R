@@ -715,26 +715,11 @@ server <- function(input, output, session) {
     
     tahun <- sort(unique(as.integer(d$tahun[!is.na(d$tahun)])))
     
-    k <- unique(data.frame(
-      tahun = as.integer(d$tahun),
-      wilayah = as.character(d$kapanewon),
-      stringsAsFactors = FALSE
-    ))
-    k <- k[!is.na(k$tahun) & !is.na(k$wilayah) & nzchar(k$wilayah), , drop = FALSE]
-    k <- k[order(k$wilayah, k$tahun), , drop = FALSE]
-    
-    k <- rbind(
-      data.frame(
-        tahun = tahun,
-        wilayah = rep(FILTER_SEMUA_WILAYAH, length(tahun)),
-        stringsAsFactors = FALSE
-      ),
-      k
-    )
-    
+    # Pilihan hanya tahun; nilainya tetap "tahun|Semua Wilayah"
+    # supaya kode lain yang membaca filter ini tidak perlu diubah
     pilihan <- stats::setNames(
-      paste(k$tahun, k$wilayah, sep = "|"),
-      paste(k$wilayah, k$tahun, sep = " - ")
+      paste(tahun, FILTER_SEMUA_WILAYAH, sep = "|"),
+      paste("Tahun", tahun)
     )
     
     if (is.null(terpilih) || !terpilih %in% pilihan) {
